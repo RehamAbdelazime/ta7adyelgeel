@@ -12,16 +12,28 @@ describe('runtime mini-game configuration', () => {
       .map((game) => game.id);
 
     expect(PUBLIC_MINI_GAME_IDS).toEqual(publicIds);
-    expect(PUBLIC_MINI_GAME_IDS).toHaveLength(7);
-    expect(DEFAULT_RUNTIME_GAME_CONFIG.tour.enabledMiniGames).toHaveLength(7);
-    expect(PUBLIC_MINI_GAME_IDS).not.toContain('memory-count');
-    expect(PUBLIC_MINI_GAME_IDS).not.toContain('couple-or-siblings');
+    expect(publicIds.length).toBeGreaterThan(0);
+    expect(new Set(publicIds).size).toBe(publicIds.length);
+
+    // All released games are enabled by default. Derive the expected catalog
+    // from the registry rather than keeping an obsolete game count here.
+    const enabledIds = DEFAULT_RUNTIME_GAME_CONFIG.tour.enabledMiniGames;
+    expect([...enabledIds].sort()).toEqual([...publicIds].sort());
+    const qaOnlyIds = MINI_GAME_REGISTRY
+      .filter((game) => game.availability === 'qa-only')
+      .map((game) => game.id);
+    for (const id of qaOnlyIds) {
+      expect(PUBLIC_MINI_GAME_IDS).not.toContain(id);
+      expect(enabledIds).not.toContain(id);
+    }
+    expect(qaOnlyIds).toContain('memory-count');
+    expect(qaOnlyIds).toContain('couple-or-siblings');
   });
 
   it('accepts only registered public enabled games and deduplicates them', () => {
     const normalized = normalizeRuntimeGameConfig({
       tour: {
-        enabledMiniGames: ['food-origin', 'memory-count', 'food-origin', 'unknown-game'],
+        enabledMiniGames: ['food-origin', 'memory-count', 'couple-or-siblings', 'food-origin', 'unknown-game'],
         miniGameRotation: ['food-origin'],
       },
     });

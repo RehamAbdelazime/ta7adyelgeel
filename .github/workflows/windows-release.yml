@@ -8,6 +8,11 @@ on:
       - package-lock.json
       - .github/workflows/windows-release.yml
       - docs/releases/**
+      - src/**
+      - scripts/**
+      - tests/**
+      - public/**
+      - build/**
   workflow_dispatch:
 
 permissions:
@@ -24,6 +29,7 @@ jobs:
     timeout-minutes: 60
     outputs:
       version: ${{ steps.version.outputs.version }}
+      already_released: ${{ steps.version.outputs.already_released }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,16 +40,25 @@ jobs:
           cache: npm
       - name: Read release version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
           $version = node -p "require('./package.json').version"
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid release version: $version" }
           "version=$version" >> $env:GITHUB_OUTPUT
+          $tags = @(gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if ($LASTEXITCODE -ne 0) { throw "Could not check existing releases." }
+          $alreadyReleased = $tags -contains "v$version"
+          "already_released=$($alreadyReleased.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Install locked dependencies
+        if: steps.version.outputs.already_released == 'false'
         run: npm ci
       - name: Run full regression and package Windows portable
+        if: steps.version.outputs.already_released == 'false'
         run: npm run package:win
       - name: Verify executable and compute checksum
+        if: steps.version.outputs.already_released == 'false'
         shell: pwsh
         run: |
           $version = '${{ steps.version.outputs.version }}'
@@ -59,13 +74,14 @@ jobs:
           $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $name" | Set-Content -Encoding ascii release-check/publish/SHA256SUMS.txt
       - name: Upload regression summary
-        if: always()
+        if: always() && steps.version.outputs.already_released == 'false'
         uses: actions/upload-artifact@v4
         with:
           name: final-regression-report
           path: release-check/FINAL_REGRESSION_SUMMARY.txt
           if-no-files-found: warn
       - name: Upload verified portable package
+        if: steps.version.outputs.already_released == 'false'
         uses: actions/upload-artifact@v4
         with:
           name: windows-portable
@@ -74,6 +90,7 @@ jobs:
 
   publish:
     needs: build
+    if: needs.build.outputs.already_released == 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: write
