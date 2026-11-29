@@ -7,6 +7,7 @@ on:
       - package.json
       - package-lock.json
       - .github/workflows/windows-release.yml
+      - docs/releases/**
   workflow_dispatch:
 
 permissions:
@@ -52,6 +53,9 @@ jobs:
           $name = "Ta7ady-ElGeel-v$version-win-x64.exe"
           $target = Join-Path release-check/publish $name
           Copy-Item $files[0].FullName $target
+          $notes = "docs/releases/v$version.md"
+          if (-not (Test-Path $notes -PathType Leaf)) { throw "Missing release notes: $notes" }
+          Copy-Item $notes release-check/publish/RELEASE_NOTES.md
           $hash = (Get-FileHash $target -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $name" | Set-Content -Encoding ascii release-check/publish/SHA256SUMS.txt
       - name: Upload regression summary
@@ -98,4 +102,4 @@ jobs:
           gh release create "$tag" "$asset" SHA256SUMS.txt \
             --target "$RELEASE_SHA" \
             --title "Ta7ady ElGeel $tag" \
-            --notes "Windows portable x64 build. All automated release regression gates passed. See the commit history for changes."
+            --notes-file RELEASE_NOTES.md

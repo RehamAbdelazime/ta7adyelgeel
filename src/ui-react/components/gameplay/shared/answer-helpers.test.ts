@@ -96,6 +96,7 @@ describe('shared answer helpers', () => {
     const snapshot = createSnapshot('count-the-beat', {
       correctAnswer: 12,
       countTheBeat: {
+        lanes: 1,
         targetIcon: 'note',
         targetLabel: 'music notes',
         targetGlyph: '♪',
