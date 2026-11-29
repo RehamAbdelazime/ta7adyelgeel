@@ -84,7 +84,18 @@ jobs:
           $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $source).Path)
           try {
             $entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
-            $appExe = @($entries | Where-Object { $_ -match '(^|/)Ta7ady ElGeel\.exe
+            $appExe = @($entries | Where-Object { ($_ -split '/')[-1] -eq 'Ta7ady ElGeel.exe' })
+            if ($appExe.Count -ne 1) { throw "Archive must contain the runnable game executable." }
+            $prefix = $appExe[0].Substring(0, $appExe[0].Length - 'Ta7ady ElGeel.exe'.Length)
+            foreach ($required in @('resources/app.asar', 'icudtl.dat', 'ffmpeg.dll', 'chrome_100_percent.pak')) {
+              if ($entries -notcontains ($prefix + $required)) { throw "ZIP missing runtime file: $required" }
+            }
+          } finally {
+            $archive.Dispose()
+          }
+          New-Item -ItemType Directory -Path release-check/publish -Force | Out-Null
+          $target = Join-Path release-check/publish $name
+          Copy-Item $source $target
           $notes = "docs/releases/v$version.md"
           if (-not (Test-Path $notes -PathType Leaf)) { throw "Missing release notes: $notes" }
           Copy-Item $notes release-check/publish/RELEASE_NOTES.md
