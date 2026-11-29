@@ -1,7 +1,7 @@
 /* V90: Answer options respect the UI locale. The commands !1/!2/!3/!4
    never change their meaning; only their physical order and badges do.
-   Keep the puzzle itself (cup positions, laser mirrors, etc.) in original
-   coordinates. The stage spotlights and crowd are mirrored separately. */
+   Spatial puzzles keep their logical coordinates. Lucky Cup projects its
+   slots into the same visual direction as the cards and crowd. */
 html body #root .app-desktop-shell[lang="ar"] .gameplay-question-shell.qshell-v20 .qshell-choices {
   direction: rtl !important;
 }

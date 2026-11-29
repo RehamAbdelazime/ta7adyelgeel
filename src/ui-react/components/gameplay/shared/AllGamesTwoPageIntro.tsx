@@ -159,7 +159,7 @@ const GAME_NAMES: Record<Exclude<MiniGameId,'food-origin'>, Copy> = {
   'shape-count': 'tutorial.name.shape.count',
   'maze-gates': 'tutorial.name.maze.gates',
   'count-the-beat': 'minigame.countTheBeat.title',
-  'lucky-cup': 'tutorial.name.lucky.cup',
+  'lucky-cup': 'minigame.luckyCup.title',
   'laser-challenge': 'minigame.laserChallenge.title',
   'guess-movie': 'minigame.guessMovie.title',
   'guess-star': 'tutorial.name.guess.star',
@@ -231,11 +231,10 @@ function GameClue({ gameId, page, locale }: { gameId: Exclude<MiniGameId,'food-o
       </div>;
     }
     case 'lucky-cup':
-      return <div className="howto-v72-clue howto-v72-cup-row" dir="ltr">
+      return <div className="howto-v72-clue howto-v72-cup-row" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
         {[1,2,3].map(n=><div className="howto-v72-cup" key={n}>
           {n===2 && !second ? <img className="howto-v72-ball" src={MEDIA.ball} alt="" /> : null}
           <img className={`howto-v72-cup-image ${!second && n===2 ? 'is-lifted' : ''}`} src={MEDIA.cup} alt="" />
-          <b>{n}</b>
         </div>)}
         <small>{second ? (translate(locale, 'tutorial.twoPage.cups.sendPosition')) : (translate(locale, 'tutorial.twoPage.cups.followBall'))}</small>
       </div>;
@@ -307,8 +306,8 @@ export function AllGamesTwoPageIntro({ gameId, locale, onStart }: {
           </div>
           <h3 className="qshell-title howto-v71-question">{sampleDisplayQuestion}</h3>
           <div className="howto-v71-media howto-v72-media"><GameClue gameId={gameId} page={page} locale={locale}/></div>
-          {hasCards ? <div className={`howto-v71-choices howto-v72-choices ${labels.length===2?'has-two':''} ${labels.length===3?'has-three':''}`} dir="ltr">
-            {labels.map((name,index)=><ChoiceCard key={`${name}-${index}`} command={`!${index+1}`} label={name} tone="cyan" isOpen answerCount={0}
+          {hasCards ? <div className={`howto-v71-choices howto-v72-choices ${labels.length===2?'has-two':''} ${labels.length===3?'has-three':''}`} dir={gameId === 'lucky-cup' && rtl ? 'rtl' : 'ltr'}>
+            {labels.map((name,index)=><ChoiceCard key={`${name}-${index}`} command={`!${index+1}`} label={name} tone="cyan" isOpen answerCount={0} numberOnly={gameId === 'lucky-cup'}
               shape={useShapeCards ? ANSWER_SHAPES[index] : undefined}
               resultState={second && isPostReveal && lesson.correctIndex===index ? 'correct':'pending'} answerCountAriaLabel={translate(locale, 'tutorial.twoPage.sample.answerCountAria')}/>)}
           </div>:<div className="howto-v72-numeric-footer" aria-hidden="true">{translate(locale, 'tutorial.twoPage.chat.sendNumber')}</div>}

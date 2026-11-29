@@ -116,10 +116,18 @@ html body .lucky-v27-field.lucky-v27-reveal .lucky-v27-cup-winning {
 html body .gameplay-question-shell.lucky-v27-shell.qshell-v20 .qshell-choices.gameplay-question-choices-3 {
   grid-template-columns: repeat(3,minmax(0,1fr)) !important;
   grid-template-rows: minmax(0,1fr) !important;
-  direction: ltr !important;
 }
-html body .gameplay-question-shell.lucky-v27-shell.qshell-v20 .qshell-choices .gameplay-choice-card > span:not(.qshell-vote-count) {
-  font-size: clamp(15px,1.12vw,21px) !important;
+html body #root .gameplay-question-shell.lucky-v27-shell.qshell-v20 .qshell-choices .gameplay-choice-card-number-only {
+  grid-template-columns: minmax(0,1fr) !important;
+  grid-template-rows: minmax(0,1fr) auto !important;
+}
+html body #root .gameplay-question-shell.lucky-v27-shell.qshell-v20 .qshell-choices .gameplay-choice-card-number-only > span:not(.qshell-vote-count) {
+  grid-area: 1 / 1 / 2 / 2 !important;
+  font-size: clamp(22px,2vw,36px) !important;
+  text-align: center !important;
+}
+html body #root .gameplay-question-shell.lucky-v27-shell.qshell-v20 .qshell-choices .gameplay-choice-card-number-only > .qshell-vote-count {
+  grid-area: 2 / 1 / 3 / 2 !important;
 }
 /* Header takes the exact same shared game/question card treatment as Food Origin. */
 html body .gameplay-question-shell.lucky-v27-shell.qshell-v20 .qshell-title {

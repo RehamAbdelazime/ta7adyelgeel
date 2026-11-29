@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getLuckyCupOrder, getLuckyCupPreparationMs, getLuckyCupShuffleEndMs, LUCKY_CUP_SHUFFLE_START_MS } from './lucky-cup-motion';
+import { getLuckyCupOrder, getLuckyCupMotion, getLuckyCupSlotCenterPercent, getLuckyCupPreparationMs, getLuckyCupShuffleEndMs, LUCKY_CUP_SHUFFLE_START_MS } from './lucky-cup-motion';
 import { getLuckyCupPreparationMsForRound, LuckyCupMiniGameService } from './lucky-cup-service';
 
 function makePlan(round: number, seed: number) {
@@ -78,5 +78,40 @@ describe('Lucky Cup V30 turbo finale and integrity', () => {
         expect(service.getSnapshot('ar').luckyCup?.correctCupNumber).toBe(finalSlot + 1);
       }
     }
+  });
+});
+
+describe('Lucky Cup numbered choices in both directions', () => {
+  it('maps each logical answer to the matching visual card center, including fractional animation slots', () => {
+    for (const locale of ['ar', 'en'] as const) {
+      for (let slot = 0; slot < 3; slot++) {
+        const visualIndex = locale === 'ar' ? 2 - slot : slot;
+        expect(getLuckyCupSlotCenterPercent(slot, locale)).toBeCloseTo((visualIndex + 0.5) * 100 / 3);
+      }
+      expect(getLuckyCupSlotCenterPercent(0.5, locale)).toBeCloseTo(locale === 'ar' ? 200 / 3 : 100 / 3);
+    }
+  });
+
+  it('aligns the final moving cup, revealed ball and correct answer card for every winning position in both locales', () => {
+    const winners = new Set<number>();
+    for (let round = 1; round <= 3; round++) {
+      for (let seed = 1; seed <= 100; seed++) {
+        const { service, plan } = makePlan(round, seed * 917);
+        const winner = getLuckyCupMotion(plan.swaps, Number.POSITIVE_INFINITY)
+          .find(frame => frame.cupId === plan.initialBallCupId)!;
+        service.setStatus('resolved');
+        for (const locale of ['ar', 'en'] as const) {
+          const number = service.getSnapshot(locale).luckyCup!.correctCupNumber!;
+          winners.add(number);
+          const visualIndex = locale === 'ar' ? 3 - number : number - 1;
+          const cardCenter = (visualIndex + 0.5) * 100 / 3;
+          const ballSlot = getLuckyCupOrder(plan.swaps).indexOf(plan.initialBallCupId);
+          expect(getLuckyCupSlotCenterPercent(winner.slot, locale)).toBeCloseTo(cardCenter);
+          expect(getLuckyCupSlotCenterPercent(ballSlot, locale)).toBeCloseTo(cardCenter);
+          expect(service.getAnswerByOptionNumber(number)).toBe(number);
+        }
+      }
+    }
+    expect([...winners].sort()).toEqual([1, 2, 3]);
   });
 });

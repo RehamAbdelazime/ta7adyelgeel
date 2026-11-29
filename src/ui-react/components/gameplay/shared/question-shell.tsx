@@ -20,6 +20,8 @@ export type QuestionChoiceItem = {
   label: string;
   tone: ChoiceTone;
   shape?: ShapeCountShapeId;
+  /** Show the numeric label without a second, redundant command badge. */
+  numberOnly?: boolean;
   resultState?: 'pending' | 'correct' | 'disabled';
 };
 
@@ -331,6 +333,7 @@ export function QuestionScreenShell({
                   label={choice.label}
                   tone={resultState === 'correct' ? 'green' : choice.tone}
                   shape={choice.shape}
+                  numberOnly={choice.numberOnly}
                   isOpen={miniGame.acceptsAnswers && !isAnswerReveal}
                   resultState={resultState}
                   answerCount={isModern ? (answerCounts.get(optionNumber ?? 0) ?? 0) : undefined}
@@ -436,11 +439,12 @@ export function MediaCard({
 // ─── ChoiceCard ───────────────────────────────────────────────────────────────
 
 export function ChoiceCard({
-  command, label, tone, shape, isOpen, resultState = 'pending', answerCount, answerCountAriaLabel = 'answers',
+  command, label, tone, shape, numberOnly = false, isOpen, resultState = 'pending', answerCount, answerCountAriaLabel = 'answers',
 }: {
   command: string; label: string;
   tone: 'cyan' | 'pink' | 'yellow' | 'green' | 'purple' | 'orange';
   shape?: ShapeCountShapeId; isOpen?: boolean;
+  numberOnly?: boolean;
   resultState?: 'pending' | 'correct' | 'disabled';
   answerCount?: number;
   answerCountAriaLabel?: string;
@@ -448,11 +452,11 @@ export function ChoiceCard({
   return (
     <div
       data-option-number={getCommandOptionNumber(command) ?? undefined}
-      className={`gameplay-choice-card gameplay-choice-${tone} ${shape ? 'gameplay-choice-card-shape' : ''} ${isOpen ? 'gameplay-choice-open' : ''} gameplay-choice-result-${resultState}`}
+      className={`gameplay-choice-card gameplay-choice-${tone} ${shape ? 'gameplay-choice-card-shape' : ''} ${numberOnly ? 'gameplay-choice-card-number-only' : ''} ${isOpen ? 'gameplay-choice-open' : ''} gameplay-choice-result-${resultState}`}
       style={{ width: '100%', height: '100%', minHeight: 0 }}
       aria-disabled={resultState === 'disabled'}
     >
-      <strong dir="ltr">{command}</strong>
+      {!numberOnly ? <strong dir="ltr">{command}</strong> : null}
       {shape ? (
         <span className="gameplay-choice-shape-answer" aria-label={label} title={label}>
           <svg className="gameplay-choice-shape-svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
@@ -465,7 +469,7 @@ export function ChoiceCard({
           </svg>
         </span>
       ) : (
-        <span>{label}</span>
+        <span dir={numberOnly ? 'ltr' : undefined}>{label}</span>
       )}
       {answerCount !== undefined ? (
         <span className="qshell-vote-count" aria-label={`${answerCount} ${answerCountAriaLabel}`}>{answerCount > 999 ? '999+' : answerCount}</span>

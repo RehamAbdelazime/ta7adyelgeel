@@ -27,6 +27,15 @@ export type CupMotionFrame = {
   layer: number;
 };
 
+/** Map logical slots (including fractional animation frames) to physical screen centers.
+ * Answer cards and audience lanes run RTL in Arabic and LTR in English.
+ * Slot 0 always corresponds to answer 1, independently of the locale.
+ */
+export function getLuckyCupSlotCenterPercent(slot: number, locale: 'ar' | 'en'): number {
+  const visualSlot = locale === 'ar' ? 2 - slot : slot;
+  return ((visualSlot + 0.5) / 3) * 100;
+}
+
 export function getLuckyCupShuffleEndMs(swaps: readonly LuckyCupSlotSwap[]): number {
   return LUCKY_CUP_SHUFFLE_START_MS + swaps.reduce(
     (max, swap) => Math.max(max, swap.delayMs + swap.durationMs), 0,

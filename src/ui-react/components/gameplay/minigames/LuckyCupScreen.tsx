@@ -2,11 +2,11 @@ import { translate } from '../../../../game-core/localization/translations';
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { MiniGameSnapshot, LuckyCupSnapshot } from '../../../../game-core/minigames/minigame-types';
 import {
-  LUCKY_CUP_OPEN_HOLD_MS,
   LUCKY_CUP_SHUFFLE_START_MS,
   getLuckyCupInitialLift,
   getLuckyCupMotion,
   getLuckyCupOrder,
+  getLuckyCupSlotCenterPercent,
 } from '../../../../game-core/minigames/lucky-cup/lucky-cup-motion';
 import type { TourPhase, TourSnapshot } from '../../../../game-core/tours/tour-types';
 import { useGame } from '../../../context/GameContext';
@@ -16,11 +16,6 @@ import { useLuckyCupRevealCue } from '../../audio/useGameplayCue';
 // Relative to Vite's base (./ in packaged Electron), not filesystem root.
 const CUP_URL = `${import.meta.env.BASE_URL}assets/game/runtime/minigames/lucky-cup/cup.png`;
 const BALL_URL = `${import.meta.env.BASE_URL}assets/game/runtime/minigames/lucky-cup/ball.png`;
-const CUP_POSITION_KEYS = {
-  left: 'luckyCup.position.left',
-  center: 'luckyCup.position.center',
-  right: 'luckyCup.position.right',
-} as const;
 
 /**
  * Only this visual field updates at screen refresh (requestAnimationFrame);
@@ -76,14 +71,14 @@ function LuckyCupPlayfield({
 
   return (
     <div className={`lucky-v27-field ${isReveal ? 'lucky-v27-reveal' : ''} ${isShuffling ? 'lucky-v27-tracking' : ''}`} data-lucky-phase={phase} data-lucky-ball-visible={visibleBallSlot >= 0 ? 'true' : 'false'}>
-      {phasePrompt ? <div className="lucky-v28-prompt" dir={locale} role="status" aria-live="off">{phasePrompt}</div> : null}
+      {phasePrompt ? <div className="lucky-v28-prompt" dir={locale === 'ar' ? 'rtl' : 'ltr'} role="status" aria-live="off">{phasePrompt}</div> : null}
       <div className="lucky-v27-stage-floor" aria-hidden="true" />
       {allMotion.map((motion) => (
         <span
           key={`shadow-${motion.cupId}`}
           className="lucky-v27-floor-shadow"
           style={{
-            left: `${16.6667 + motion.slot * 33.3333}%`,
+            left: `${getLuckyCupSlotCenterPercent(motion.slot, locale)}%`,
             opacity: isReveal && motion.cupId === plan.initialBallCupId ? .22
               : isShuffling && motion.cupId === plan.initialBallCupId && initialLift > 0 ? .26
                 : Math.max(.25, .6 - motion.arc * .3),
@@ -96,9 +91,9 @@ function LuckyCupPlayfield({
         const lift = isShuffling && cup.cupId === plan.initialBallCupId && elapsed < LUCKY_CUP_SHUFFLE_START_MS ? initialLift : 0;
         const isWinnerCup = isReveal && cup.cupId === plan.initialBallCupId;
         const transformVars = {
-          left: `${16.6667 + motion.slot * 33.3333}%`,
+          left: `${getLuckyCupSlotCenterPercent(motion.slot, locale)}%`,
           '--lucky-arc': `${motion.arc * 44 + lift * 118}px`,
-          '--lucky-tilt': `${motion.tilt}deg`,
+          '--lucky-tilt': `${locale === 'ar' ? -motion.tilt : motion.tilt}deg`,
           '--v35-flight-scale': String(1 + Math.max(0, motion.arc) * 0.075),
           zIndex: 10 + motion.layer + (lift > 0 ? 4 : 0),
         } as CSSProperties;
@@ -117,13 +112,13 @@ function LuckyCupPlayfield({
       {visibleBallSlot >= 0 ? (
         <div
           className={`lucky-v27-ball-unit ${isReveal ? 'lucky-v27-ball-revealed' : 'lucky-v28-ball-preview'}`}
-          style={{ left: `${16.6667 + visibleBallSlot * 33.3333}%` }}
+          style={{ left: `${getLuckyCupSlotCenterPercent(visibleBallSlot, locale)}%` }}
           aria-label={translate(locale, 'ui.luckyCupScreen.ballAtPosition', { p0: String(visibleBallSlot + 1) })}
         >
           <img src={BALL_URL} draggable={false} alt="" />
         </div>
       ) : null}
-      {isReveal ? <div className="lucky-v27-gold-glint" style={{ left: `${16.6667 + correctSlot * 33.3333}%` }} aria-hidden="true" /> : null}
+      {isReveal ? <div className="lucky-v27-gold-glint" style={{ left: `${getLuckyCupSlotCenterPercent(correctSlot, locale)}%` }} aria-hidden="true" /> : null}
     </div>
   );
 }
@@ -136,11 +131,6 @@ export function LuckyCupScreen({ miniGame, tourPhase }: { miniGame: MiniGameSnap
 
   if (!plan) return null;
 
-  const labels = {
-    left: translate(locale, CUP_POSITION_KEYS.left),
-    center: translate(locale, CUP_POSITION_KEYS.center),
-    right: translate(locale, CUP_POSITION_KEYS.right),
-  };
   const displayedMiniGame = tourPhase === 'tour_starting'
     ? { ...miniGame, statement: translate(locale, 'ui.luckyCupScreen.watchCupBall') }
     : miniGame;
@@ -150,15 +140,15 @@ export function LuckyCupScreen({ miniGame, tourPhase }: { miniGame: MiniGameSnap
       tourPhase={tourPhase}
       helperText={miniGame.instruction}
       layout="choice"
+      showHeaderHelperText={tourPhase === 'answer_window_open'}
       choices={[
-        { command: '!1', label: labels.left, tone: 'cyan' },
-        { command: '!2', label: labels.center, tone: 'cyan' },
-        { command: '!3', label: labels.right, tone: 'cyan' },
+        { command: '!1', label: '1', tone: 'cyan', numberOnly: true },
+        { command: '!2', label: '2', tone: 'cyan', numberOnly: true },
+        { command: '!3', label: '3', tone: 'cyan', numberOnly: true },
       ]}
       bodyClassName="gameplay-question-body-lucky-cup lucky-v27-body"
       shellClassName="lucky-v27-shell"
       isAnswerReveal={tourPhase === 'scoring'}
-      correctAnswerText={tourPhase === 'scoring' && plan.correctCupNumber ? [labels.left, labels.center, labels.right][plan.correctCupNumber - 1] : undefined}
     >
       <LuckyCupPlayfield key={miniGame.questionId ?? 'lucky'} plan={plan} phase={tourPhase} tour={snapshot.tour} locale={locale} />
     </QuestionScreenShell>
