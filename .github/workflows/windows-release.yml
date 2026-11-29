@@ -30,6 +30,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       already_released: ${{ steps.version.outputs.already_released }}
+      migrate_legacy: ${{ steps.version.outputs.migrate_legacy }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,24 +51,40 @@ jobs:
           $tags = @(gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
           if ($LASTEXITCODE -ne 0) { throw "Could not check existing releases." }
           $alreadyReleased = $tags -contains "v$version"
+          $migrate = $false
+          if ($alreadyReleased -and $version -eq '2.0.1') {
+            $json = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v2.0.1"
+            if ($LASTEXITCODE -ne 0) { throw "Could not read v2.0.1 release." }
+            $release = $json | ConvertFrom-Json
+            $names = @($release.assets | ForEach-Object { $_.name })
+            $legacy = @($names | Where-Object { $_ -in @('Ta7ady-ElGeel-v2.0.1-win-x64.exe', 'SHA256SUMS.txt') })
+            if ($legacy.Count -gt 0) {
+              if ($release.immutable -or $release.target_commitish -ne '27f837fad837351f9392bf02efb307d5a31e24f6') { throw "Refusing to modify an unexpected release." }
+              $migrate = $true
+              $alreadyReleased = $false
+            }
+          }
           "already_released=$($alreadyReleased.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "migrate_legacy=$($migrate.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Install locked dependencies
         if: steps.version.outputs.already_released == 'false'
         run: npm ci
       - name: Run full regression and package Windows portable
         if: steps.version.outputs.already_released == 'false'
         run: npm run package:win
-      - name: Verify executable and compute checksum
+      - name: Verify portable ZIP contents and compute checksum
         if: steps.version.outputs.already_released == 'false'
         shell: pwsh
         run: |
           $version = '${{ steps.version.outputs.version }}'
-          $files = @(Get-ChildItem release-v2 -File -Filter '*.exe')
-          if ($files.Count -ne 1) { throw "Expected exactly one portable executable, got $($files.Count)" }
-          New-Item -ItemType Directory -Path release-check/publish -Force | Out-Null
-          $name = "Ta7ady-ElGeel-v$version-win-x64.exe"
-          $target = Join-Path release-check/publish $name
-          Copy-Item $files[0].FullName $target
+          $name = "Ta7ady-ElGeel-v$version-win-x64-portable.zip"
+          $source = Join-Path release-v2 $name
+          if (-not (Test-Path $source -PathType Leaf)) { throw "Missing portable archive: $source" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $source).Path)
+          try {
+            $entries = @($archive.Entries | ForEach-Object { $_.FullName.Replace('\', '/') })
+            $appExe = @($entries | Where-Object { $_ -match '(^|/)Ta7ady ElGeel\.exe
           $notes = "docs/releases/v$version.md"
           if (-not (Test-Path $notes -PathType Leaf)) { throw "Missing release notes: $notes" }
           Copy-Item $notes release-check/publish/RELEASE_NOTES.md
@@ -99,24 +116,48 @@ jobs:
         with:
           name: windows-portable
           path: publish
-      - name: Verify checksum and publish immutable version
+      - name: Verify checksum and publish ZIP only
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_VERSION: ${{ needs.build.outputs.version }}
           RELEASE_SHA: ${{ github.sha }}
+          MIGRATE_LEGACY: ${{ needs.build.outputs.migrate_legacy }}
         shell: bash
         run: |
           set -euo pipefail
           tag="v$RELEASE_VERSION"
-          asset="Ta7ady-ElGeel-$tag-win-x64.exe"
+          asset="Ta7ady-ElGeel-$tag-win-x64-portable.zip"
           cd publish
-          sha256sum -c SHA256SUMS.txt
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists; refusing to overwrite it. Bump the version for a new release."
-            exit 1
+          tr -d '\r' < SHA256SUMS.txt | sha256sum -c -
+          if [[ "$MIGRATE_LEGACY" == "true" ]]; then
+            [[ "$tag" == "v2.0.1" ]]
+            release_api="repos/$GH_REPO/releases/tags/$tag"
+            [[ "$(gh api "$release_api" --jq .target_commitish)" == "27f837fad837351f9392bf02efb307d5a31e24f6" ]]
+            [[ "$(gh api "$release_api" --jq .immutable)" == "false" ]]
+            names="$(gh api "$release_api" --jq '.assets[].name')"
+            if grep -Fxq "$asset" <<< "$names"; then
+              mkdir -p existing
+              gh release download "$tag" --pattern "$asset" --dir existing
+              unzip -tq "existing/$asset"
+            else
+              gh release upload "$tag" "$asset"
+            fi
+            names="$(gh api "$release_api" --jq '.assets[].name')"
+            grep -Fxq "$asset" <<< "$names"
+            for old in "Ta7ady-ElGeel-$tag-win-x64.exe" SHA256SUMS.txt; do
+              if grep -Fxq "$old" <<< "$names"; then
+                gh release delete-asset "$tag" "$old" --yes
+              fi
+            done
+            [[ "$(gh api "$release_api" --jq '.assets[].name')" == "$asset" ]]
+          else
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release $tag already exists; refusing to overwrite it."
+              exit 1
+            fi
+            gh release create "$tag" "$asset" \
+              --target "$RELEASE_SHA" \
+              --title "Ta7ady ElGeel $tag" \
+              --notes-file RELEASE_NOTES.md
           fi
-          gh release create "$tag" "$asset" SHA256SUMS.txt \
-            --target "$RELEASE_SHA" \
-            --title "Ta7ady ElGeel $tag" \
-            --notes-file RELEASE_NOTES.md
