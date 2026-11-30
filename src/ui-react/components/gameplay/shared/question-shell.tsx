@@ -20,7 +20,7 @@ export type QuestionChoiceItem = {
   label: string;
   tone: ChoiceTone;
   shape?: ShapeCountShapeId;
-  /** Show the numeric label without a second, redundant command badge. */
+  /** Show the numeric Twitch command once, without a redundant text label. */
   numberOnly?: boolean;
   resultState?: 'pending' | 'correct' | 'disabled';
 };
@@ -469,7 +469,7 @@ export function ChoiceCard({
           </svg>
         </span>
       ) : (
-        <span dir={numberOnly ? 'ltr' : undefined}>{label}</span>
+        <span dir={numberOnly ? 'ltr' : undefined}>{numberOnly ? command : label}</span>
       )}
       {answerCount !== undefined ? (
         <span className="qshell-vote-count" aria-label={`${answerCount} ${answerCountAriaLabel}`}>{answerCount > 999 ? '999+' : answerCount}</span>

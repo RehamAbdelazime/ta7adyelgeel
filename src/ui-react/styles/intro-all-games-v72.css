@@ -131,13 +131,15 @@ html body #root .howto-v72 .howto-v72-beat .ctb-answer-turn-card > small {
   color:#c6e5ee;font:650 clamp(10px,1.6cqw,16px)/1.25 var(--font-game-ui);
 }
 
-/* Lucky Cup tutorial uses the same single-number card as live gameplay. */
+/* Lucky Cup tutorial uses the same single-command card as live gameplay. */
 html body #root .howto-v72 .howto-v72-choices .gameplay-choice-card-number-only {
   grid-template-columns: minmax(0,1fr) !important;
 }
 html body #root .howto-v72 .howto-v72-choices .gameplay-choice-card-number-only > span:not(.qshell-vote-count) {
   grid-column: 1 !important;
   grid-row: 1 !important;
+  direction: ltr !important;
+  unicode-bidi: isolate;
 }
 html body #root .howto-v72 .howto-v72-choices .gameplay-choice-card-number-only > .qshell-vote-count {
   grid-column: 1 !important;
