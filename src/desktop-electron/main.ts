@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { TwitchIrcClient } from './twitch/TwitchIrcClient.js';
 import { TwitchAuthService } from './twitch/TwitchAuthService.js';
+import { UpdateService } from './updates/UpdateService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -58,6 +59,8 @@ function broadcastToRenderer(channel: string, payload: unknown): void {
     window.webContents.send(channel, payload);
   }
 }
+
+const updateService = new UpdateService(state => broadcastToRenderer('updates:state', state));
 
 const twitchClient = new TwitchIrcClient({
   onStatus: (status) => {
@@ -456,4 +459,27 @@ ipcMain.handle('display:setSettings', async (event, requestedSettings: Partial<D
 
   broadcastDisplaySettings(settings);
   return settings;
+});
+
+// Renderer never supplies a download URL, file path, executable or arguments.
+ipcMain.handle('updates:getState', event => {
+  assertTrustedIpcSender(event);
+  return updateService.getState();
+});
+ipcMain.handle('updates:check', event => {
+  assertTrustedIpcSender(event);
+  return updateService.check();
+});
+ipcMain.handle('updates:download', event => {
+  assertTrustedIpcSender(event);
+  return updateService.download();
+});
+ipcMain.on('updates:sessionActive', (event, active: unknown) => {
+  assertTrustedIpcSender(event);
+  if (typeof active !== 'boolean') throw new Error('Invalid session state');
+  updateService.setSessionActive(active);
+});
+ipcMain.handle('updates:install', event => {
+  assertTrustedIpcSender(event);
+  return updateService.install();
 });

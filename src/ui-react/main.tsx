@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { UpdateProvider, UpdateNotice } from './components/settings/UpdateNotice';
 import { GameProvider } from './context/GameContext';
 import { TwitchConnectionProvider } from './context/TwitchConnectionContext';
 import { LocalizationProvider } from './context/LocalizationContext';
@@ -81,11 +82,16 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     <GameProvider>
       <LocalizationProvider>
         <TwitchConnectionProvider>
-          <App />
+          <UpdateProvider>
+            <App />
+            <UpdateNotice />
+          </UpdateProvider>
         </TwitchConnectionProvider>
       </LocalizationProvider>
     </GameProvider>
   </StrictMode>,
 );
+// In-app update notice styling, scoped to its own UI.
+import './styles/update-notice.css';
 // V90: locale-aware answer row and stage lanes; loaded after minigame styles.
 import './styles/answer-choice-rtl-v90.css';

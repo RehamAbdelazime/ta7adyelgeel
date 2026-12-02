@@ -19,7 +19,25 @@ export type ElGeelTwitchApi = {
   onChatMessage: (listener: (message: TwitchIrcChatMessage) => void) => () => void;
 };
 
+export type UpdatePhase = 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'error' | 'unsupported';
+export type UpdateState = {
+  currentVersion: string;
+  phase: UpdatePhase;
+  version?: string;
+  notes?: string;
+  percent?: number;
+};
+export type ElGeelUpdateApi = {
+  getState: () => Promise<UpdateState>;
+  check: () => Promise<UpdateState>;
+  download: () => Promise<UpdateState>;
+  install: () => Promise<UpdateState>;
+  setSessionActive: (active: boolean) => void;
+  onState: (listener: (state: UpdateState) => void) => () => void;
+};
+
 export type ElGeelDesktopApi = {
+  updates: ElGeelUpdateApi;
   window: { minimize: () => void; close: () => void };
   storage: {
     readJson: <T>(fileName: string) => Promise<T | null>;
