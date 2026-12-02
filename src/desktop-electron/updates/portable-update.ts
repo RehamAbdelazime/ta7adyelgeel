@@ -21,6 +21,7 @@ type PortableRequest = {
   exe: string; archive: string; sha256: string; version: string;
   userData: string; parentPid: number;
   controlDir?: string;
+  sourceVersion?: string;
 };
 
 // All paths come from the trusted main process, not from the renderer or release notes.
@@ -37,9 +38,23 @@ $movedOld = New-Object 'System.Collections.Generic.List[string]'
 $movedNew = New-Object 'System.Collections.Generic.List[string]'
 $mayRestart = $false
 $rollbackOk = $true
+$step = 'HELPER_STARTED'
+function Write-Diagnostic([string]$stage, [string]$message = '') {
+  try {
+    $record = @{ version = $cfg.version; sourceVersion = $cfg.sourceVersion; stage = $stage; time = [DateTime]::UtcNow.ToString('o') }
+    if ($message) { $record.error = $message }
+    $json = ConvertTo-Json -InputObject $record -Compress
+    [IO.Directory]::CreateDirectory($cfg.userData) | Out-Null
+    [IO.File]::AppendAllText((Join-Path $cfg.userData 'update-diagnostics.log'), $json + [Environment]::NewLine)
+    [IO.File]::WriteAllText((Join-Path $cfg.userData 'update-diagnostics.json'), $json)
+  } catch {}
+}
+Write-Diagnostic $step
 try {
   if ($null -eq $parent -or [IO.Path]::GetFileName($cfg.exe) -ne 'Ta7ady ElGeel.exe') { throw 'Unsafe application directory.' }
   if ($cfg.controlDir) {
+    $step = 'HELPER_READY'
+    Write-Diagnostic $step
     [IO.File]::WriteAllText((Join-Path $cfg.controlDir 'ready'), 'ready')
     $deadline = [DateTime]::UtcNow.AddSeconds(60)
     while (-not [IO.File]::Exists((Join-Path $cfg.controlDir 'apply'))) {
@@ -47,6 +62,8 @@ try {
       Start-Sleep -Milliseconds 100
     }
   }
+  $step = 'WAITING_FOR_GAME_EXIT'
+  Write-Diagnostic $step
   $running = Get-Process -Id ([int]$cfg.parentPid) -ErrorAction SilentlyContinue
   if ($null -ne $running) { if (-not $running.WaitForExit(90000)) { throw 'Game did not exit.' } }
   $mayRestart = $true
@@ -60,6 +77,8 @@ try {
     if ([DateTime]::UtcNow -gt $deadline) { throw 'Game processes still hold the application files.' }
     Start-Sleep -Milliseconds 250
   } while ($true)
+  Write-Diagnostic 'GAME_CLOSED'
+  $step = 'CHECKSUM_VERIFYING'
   if ((Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Application directory is a link.' }
   if ((Get-Item -LiteralPath $parent.FullName).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Parent directory is a link.' }
   if (Test-Path -LiteralPath (Join-Path $root 'resources\ta7ady-installed.flag')) { throw 'Installed copy must not use the portable updater.' }
@@ -74,6 +93,9 @@ try {
     $sha.Dispose()
   }
   if ($actualHash -ne $cfg.sha256) { throw 'Archive checksum mismatch.' }
+  Write-Diagnostic 'CHECKSUM_VERIFIED'
+  $step = 'EXTRACTING_FILES'
+  Write-Diagnostic $step
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $suffix = [Guid]::NewGuid().ToString('N').Substring(0,12)
   $stage = Join-Path $parent.FullName ('.ta7ady-stage-' + $suffix)
@@ -111,6 +133,9 @@ try {
   foreach ($forbidden in @('resources\ta7ady-installed.flag','Uninstall Ta7ady ElGeel.exe')) {
     if (Test-Path -LiteralPath (Join-Path $newRoot $forbidden)) { throw 'Archive is not a portable package.' }
   }
+  Write-Diagnostic 'FILES_EXTRACTED'
+  $step = 'REPLACING_FILES'
+  Write-Diagnostic $step
   # Never silently launch a sibling copy: old shortcuts must still work.
   # Only names shipped by the verified application are replaced. Preserve other
   # root entries (documents, ZIPs, shortcuts, logs, etc.) at their exact path.
@@ -156,7 +181,11 @@ try {
     Move-Entry $entry.FullName (Join-Path $root $entry.Name)
     $movedNew.Add($entry.Name)
   }
+  Write-Diagnostic 'FILES_REPLACED'
+  $step = 'RESTARTING_GAME'
+  Write-Diagnostic $step
   Start-Process -FilePath $cfg.exe -WorkingDirectory $root -ErrorAction Stop
+  Write-Diagnostic 'GAME_RESTARTED'
   try {
     [IO.Directory]::CreateDirectory($cfg.userData) | Out-Null
     [IO.File]::AppendAllText((Join-Path $cfg.userData 'portable-update.log'), ([DateTime]::UtcNow.ToString('o') + ' Applied v' + $cfg.version + ' at ' + $root + [Environment]::NewLine))
@@ -177,6 +206,7 @@ try {
     [IO.Directory]::CreateDirectory($cfg.userData) | Out-Null
     [IO.File]::AppendAllText((Join-Path $cfg.userData 'portable-update.log'), ([DateTime]::UtcNow.ToString('o') + ' ' + $failure + [Environment]::NewLine))
   } catch {}
+  Write-Diagnostic $step $failure
   # Do not leave a blocking dialog in a detached helper or headless test.
   [Console]::Error.WriteLine('Portable update failed: ' + $failure)
   if ([Environment]::UserInteractive -and $env:TA7ADY_UPDATE_TEST -ne '1') {

@@ -32,7 +32,7 @@ export async function preparePortableUpdate(request: Request, temp: string, time
       "if($hash -ne '" + digest + "'){throw 'Helper checksum mismatch.'}; " +
       "[Console]::WriteLine('Helper bootstrap started'); & ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString($bytes))) " +
       "} catch { [Console]::Error.WriteLine($_.ToString()); exit 1 }";
-    await log.appendFile(new Date().toISOString() + ' Starting portable update v' + request.version + '\n');
+    await log.appendFile(new Date().toISOString() + ' HELPER_STARTING v' + request.version + '\n');
     child = spawn(command.file, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
       Buffer.from(bootstrap, 'utf16le').toString('base64')], {
       cwd: temp, detached: true, stdio: ['ignore', log.fd, log.fd], shell: false, windowsHide: true,
