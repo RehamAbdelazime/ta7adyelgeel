@@ -1,0 +1,142 @@
+import { app } from 'electron';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import type { UpdateState } from '../bridge-contract.js';
+import { allowedDownloadUrl, parseRelease, RELEASE_API, type ReleaseCandidate } from './update-release.js';
+
+const CHECK_TIMEOUT = 15_000;
+const DOWNLOAD_TIMEOUT = 45 * 60_000;
+
+export class UpdateService {
+  private state: UpdateState = { currentVersion: app.getVersion(), phase: 'idle' };
+  private release: ReleaseCandidate | null = null;
+  private staged: { directory: string; file: string } | null = null;
+  private busy = false;
+  constructor(private readonly notify: (state: UpdateState) => void) {}
+
+  getState(): UpdateState { return { ...this.state }; }
+
+  private set(phase: UpdateState['phase'], percent?: number): UpdateState {
+    this.state = {
+      currentVersion: app.getVersion(), phase,
+      ...(this.release ? { version: this.release.version, notes: this.release.notes } : {}),
+      ...(percent === undefined ? {} : { percent }),
+    };
+    this.notify(this.getState());
+    return this.getState();
+  }
+
+  private async clearStaged(): Promise<void> {
+    const old = this.staged;
+    this.staged = null;
+    if (old) await fs.rm(old.directory, { recursive: true, force: true }).catch(() => undefined);
+  }
+
+  async check(): Promise<UpdateState> {
+    if (this.busy || this.state.phase === 'ready' || this.state.phase === 'installing') return this.getState();
+    if (!app.isPackaged || process.platform !== 'win32' || process.arch !== 'x64') return this.set('unsupported');
+    this.busy = true;
+    this.release = null;
+    this.set('checking');
+    try {
+      const response = await fetch(RELEASE_API, {
+        headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Ta7ady-ElGeel-Updater', 'X-GitHub-Api-Version': '2022-11-28' },
+        redirect: 'error', signal: AbortSignal.timeout(CHECK_TIMEOUT),
+      });
+      if (!response.ok) throw new Error('Release check failed: ' + response.status);
+      this.release = parseRelease(await response.json(), app.getVersion());
+      return this.set(this.release ? 'available' : 'current');
+    } catch (error) {
+      console.warn('[updates] check failed', error);
+      return this.set('error');
+    } finally { this.busy = false; }
+  }
+
+  private async downloadResponse(url: string, signal: AbortSignal): Promise<Response> {
+    for (let hop = 0; hop < 5; hop++) {
+      if (!allowedDownloadUrl(url)) throw new Error('Untrusted update URL');
+      const response = await fetch(url, { redirect: 'manual', signal, headers: { 'User-Agent': 'Ta7ady-ElGeel-Updater' } });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const target = response.headers.get('location');
+        await response.body?.cancel();
+        if (!target) throw new Error('Missing redirect location');
+        url = new URL(target, url).href;
+        continue;
+      }
+      if (!response.ok || !response.body) throw new Error('Installer download failed: ' + response.status);
+      return response;
+    }
+    throw new Error('Too many download redirects');
+  }
+
+  async download(): Promise<UpdateState> {
+    if (this.busy || !this.release || this.state.phase !== 'available') return this.getState();
+    const release = this.release;
+    this.busy = true;
+    this.set('downloading', 0);
+    let directory: string | null = null;
+    try {
+      await this.clearStaged();
+      directory = await fs.mkdtemp(path.join(app.getPath('temp'), 'ta7ady-update-'));
+      const file = path.join(directory, release.name);
+      const response = await this.downloadResponse(release.url, AbortSignal.timeout(DOWNLOAD_TIMEOUT));
+      const reader = response.body!.getReader();
+      const hash = createHash('sha256');
+      const handle = await fs.open(file, 'wx');
+      let received = 0, shown = 0;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          received += value.byteLength;
+          if (received > release.size) throw new Error('Installer exceeds expected size');
+          hash.update(value);
+          await handle.writeFile(value);
+          const next = Math.min(99, Math.floor(received * 100 / release.size));
+          if (next > shown) { shown = next; this.set('downloading', next); }
+        }
+      } finally {
+        await reader.cancel().catch(() => undefined);
+        await handle.close();
+      }
+      if (received !== release.size || hash.digest('hex') !== release.sha256) throw new Error('Installer integrity check failed');
+      this.staged = { directory, file };
+      return this.set('ready', 100);
+    } catch (error) {
+      if (directory) await fs.rm(directory, { recursive: true, force: true }).catch(() => undefined);
+      console.warn('[updates] download failed', error);
+      return this.set('error');
+    } finally { this.busy = false; }
+  }
+
+  async install(): Promise<UpdateState> {
+    if (this.busy || !this.release || !this.staged || this.state.phase !== 'ready') return this.getState();
+    this.busy = true;
+    const { file } = this.staged;
+    this.set('installing');
+    try {
+      // Recheck the staged installer immediately before explicitly requested execution.
+      const stat = await fs.stat(file);
+      if (!stat.isFile() || stat.size !== this.release.size) throw new Error('Staged installer changed');
+      const hash = createHash('sha256');
+      for await (const chunk of createReadStream(file)) hash.update(chunk);
+      if (hash.digest('hex') !== this.release.sha256) throw new Error('Staged installer changed');
+      await new Promise<void>((resolve, reject) => {
+        const child = spawn(file, [], { detached: true, stdio: 'ignore', shell: false });
+        child.once('error', reject);
+        child.once('spawn', () => { child.unref(); resolve(); });
+      });
+      // NSIS handles the per-user installation and launches the updated app.
+      // Never install on ordinary app exit or without the explicit button.
+      app.quit();
+      return this.getState();
+    } catch (error) {
+      console.warn('[updates] install failed', error);
+      await this.clearStaged();
+      return this.set('error');
+    } finally { this.busy = false; }
+  }
+}

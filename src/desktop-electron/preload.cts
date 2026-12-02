@@ -2,7 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { TwitchAuthStatus } from './twitch/TwitchAuthService.js';
 import type { TwitchIrcChatMessage } from './twitch/TwitchIrcClient.js';
 
-import type { DisplaySettings, ElGeelDesktopApi, ElGeelTwitchApi } from './bridge-contract.js';
+import type { DisplaySettings, ElGeelDesktopApi, ElGeelTwitchApi, UpdateState } from './bridge-contract.js';
 export type { DisplayMode, ResolutionPreset, DisplaySettings, ElGeelDesktopApi, ElGeelTwitchApi } from './bridge-contract.js';
 
 const twitchApi: ElGeelTwitchApi = {
@@ -23,6 +23,17 @@ const twitchApi: ElGeelTwitchApi = {
 };
 
 const api: ElGeelDesktopApi = {
+  updates: {
+    getState: () => ipcRenderer.invoke('updates:getState') as Promise<UpdateState>,
+    check: () => ipcRenderer.invoke('updates:check') as Promise<UpdateState>,
+    download: () => ipcRenderer.invoke('updates:download') as Promise<UpdateState>,
+    install: () => ipcRenderer.invoke('updates:install') as Promise<UpdateState>,
+    onState: (listener) => {
+      const wrapped = (_event: Electron.IpcRendererEvent, state: UpdateState) => listener(state);
+      ipcRenderer.on('updates:state', wrapped);
+      return () => ipcRenderer.removeListener('updates:state', wrapped);
+    },
+  },
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),
     close: () => ipcRenderer.send('window:close'),
