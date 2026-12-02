@@ -1,7 +1,7 @@
 {
   "name": "ta7ady-elgeel",
   "productName": "Ta7ady ElGeel",
-  "version": "2.0.9",
+  "version": "2.0.10",
   "private": true,
   "description": "Ta7ady ElGeel: bilingual Twitch party game for Windows (release candidate, final verification required).",
   "type": "module",
