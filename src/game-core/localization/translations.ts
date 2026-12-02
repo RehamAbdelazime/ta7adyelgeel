@@ -15,6 +15,7 @@ export function setRuntimeTranslations(overrides: RuntimeTranslationOverrides): 
 
 export const translations: Record<LocaleCode, Record<TranslationKey, string>> = {
   en: {
+    "updates.applied": "Successfully updated to",
     "updates.portableApplying": "Updating…",
     "updates.portableHint": "The game will restart from the same location without an installer.",
     "updates.portableRestart": "Apply update & restart",
@@ -922,6 +923,7 @@ export const translations: Record<LocaleCode, Record<TranslationKey, string>> = 
     "ui.tourNote": "Full multi-round show",
   },
   ar: {
+    "updates.applied": "تم التحديث بنجاح إلى",
     "updates.portableApplying": "جاري التحديث…",
     "updates.portableHint": "اللعبة هتفتح من نفس المكان بدون تثبيت.",
     "updates.portableRestart": "طبّق التحديث وأعد التشغيل",

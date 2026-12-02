@@ -7,6 +7,7 @@ type UpdateContextValue = {
   state: UpdateState;
   supported: boolean;
   visible: boolean;
+  appliedToastVersion?: string;
   open: () => void;
   setSettingsOpen: (open: boolean) => void;
   dismiss: () => void;
@@ -27,6 +28,13 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   const [dismissed, setDismissed] = useState<string | undefined>();
   const [interacted, setInteracted] = useState(false);
   const checked = useRef(false);
+  const [appliedToastVersion, setAppliedToastVersion] = useState<string>();
+  useEffect(() => {
+    if (!state.appliedVersion || state.appliedVersion !== state.currentVersion) return;
+    setAppliedToastVersion(state.appliedVersion);
+    const timer = window.setTimeout(() => setAppliedToastVersion(undefined), 5000);
+    return () => window.clearTimeout(timer);
+  }, [state.appliedVersion, state.currentVersion]);
 
   useEffect(() => {
     if (!api) return;
@@ -62,7 +70,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   const value: UpdateContextValue = {
     state, supported: Boolean(api) && state.phase !== 'unsupported',
     visible: !settingsOpen && (autoVisible || ((manual || interacted) && state.phase === 'error') || (manual && ['available', 'downloading', 'ready', 'installing'].includes(state.phase))),
-    open, dismiss, setSettingsOpen,
+    open, dismiss, setSettingsOpen, appliedToastVersion,
     download: () => { setInteracted(true); setManual(true); invoke('download'); },
     install: () => { if (sessionActive) return; setInteracted(true); setManual(true); invoke('install'); },
     retry: () => { setManual(true); invoke('check'); },
@@ -80,8 +88,14 @@ export function useUpdates(): UpdateContextValue {
 export function UpdateNotice() {
   const { snapshot } = useGame();
   const t = useTranslation();
-  const { state, visible, dismiss, download, install, retry } = useUpdates();
-  if (!visible || snapshot.tour.isTourActive) return null;
+  const { state, visible, dismiss, download, install, retry, appliedToastVersion } = useUpdates();
+  if (snapshot.tour.isTourActive) return null;
+  if (!visible) return appliedToastVersion ? (
+    <aside className="game-update-success" dir={snapshot.direction} lang={snapshot.locale} role="status" aria-live="polite">
+      <span className="game-update-success-check" aria-hidden="true">✓</span>
+      <span>{t('updates.applied')} <b dir="ltr">v{appliedToastVersion}</b></span>
+    </aside>
+  ) : null;
   const phase = state.phase;
   const hasUpdate = Boolean(state.version);
   const busy = phase === 'checking' || phase === 'downloading' || phase === 'installing';

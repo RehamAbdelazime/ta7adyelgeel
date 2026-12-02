@@ -362,7 +362,8 @@
     "game.visualguessservice.whoStarChildhood": "Who is this celebrity as a child?",
     "updates.portableApplying": "Updating…",
     "updates.portableHint": "The game will restart from the same location without an installer.",
-    "updates.portableRestart": "Apply update & restart"
+    "updates.portableRestart": "Apply update & restart",
+    "updates.applied": "Successfully updated to"
   },
   "ar": {
     "app.logo.main": "تحدي الجيل",
@@ -728,6 +729,7 @@
     "game.visualguessservice.whoStarChildhood": "مين المشهور ده وهو صغير؟",
     "updates.portableApplying": "جاري التحديث…",
     "updates.portableHint": "اللعبة هتفتح من نفس المكان بدون تثبيت.",
-    "updates.portableRestart": "طبّق التحديث وأعد التشغيل"
+    "updates.portableRestart": "طبّق التحديث وأعد التشغيل",
+    "updates.applied": "تم التحديث بنجاح إلى"
   }
 }
