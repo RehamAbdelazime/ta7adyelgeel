@@ -1,7 +1,7 @@
 {
   "name": "ta7ady-elgeel",
   "productName": "Ta7ady ElGeel",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "private": true,
   "description": "Ta7ady ElGeel: bilingual Twitch party game for Windows (release candidate, final verification required).",
   "type": "module",
@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "typecheck": "npm run visuals:sync && npm run verify:localization-contract && node scripts/generate-runtime-game-config.mjs && node scripts/verify-v2-minigame-baseline.mjs && node scripts/verify-v2-minigame-grid.mjs && node scripts/verify-v2-scoring-policy.mjs && node scripts/verify-landing-experience.mjs && tsc --noEmit",
     "lint": "npm run verify:cleanup-v58 && npm run verify:integrity && npm run typecheck && eslint \"scripts/**/*.{mjs,cjs}\" eslint.config.js",
-    "package:win": "npm run regression:final && electron-builder --win zip --x64 --publish never",
+    "package:win": "npm run regression:final && electron-builder --win zip nsis --x64 --publish never",
     "package:clean": "npm run package:win",
     "check:localization": "npm run verify:localization-contract && node scripts/check-localization-hardcoded-text.mjs",
     "audit:release": "node scripts/audit-release-package.mjs",
@@ -135,10 +135,20 @@
     ],
     "asar": true,
     "win": {
-      "target": "zip",
+      "target": [
+        "zip",
+        "nsis"
+      ],
       "artifactName": "Ta7ady-ElGeel-v${version}-win-${arch}-portable.${ext}",
       "icon": "build/icon.ico",
       "signAndEditExecutable": true
+    },
+    "nsis": {
+      "artifactName": "Ta7ady-ElGeel-v${version}-win-${arch}-setup.${ext}",
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "runAfterFinish": true
     }
   }
 }
