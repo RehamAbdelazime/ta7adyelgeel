@@ -15,7 +15,7 @@ export function setRuntimeTranslations(overrides: RuntimeTranslationOverrides): 
 
 export const translations: Record<LocaleCode, Record<TranslationKey, string>> = {
   en: {
-    "updates.portableApplying": "Applying portable update…",
+    "updates.portableApplying": "Updating…",
     "updates.portableHint": "The game will restart as a portable app, without an installer. Your previous files are kept as a backup. If the game shares a folder with other files, the new portable copy opens from its own folder.",
     "updates.portableRestart": "Update and restart",
     "gameplay.visual.mode.childhood": "CHILDHOOD",
@@ -32,10 +32,10 @@ export const translations: Record<LocaleCode, Record<TranslationKey, string>> = 
     "updates.available": "A new version is ready.",
     "updates.download": "Update now",
     "updates.downloading": "Downloading update…",
-    "updates.ready": "Update verified and ready to install.",
+    "updates.ready": "Ready to restart.",
     "updates.install": "Install and restart",
     "updates.installing": "Opening Windows Setup…",
-    "updates.error": "Couldn't complete the update. Your current game is still available.",
+    "updates.error": "Update failed. Try again.",
     "updates.retry": "Try again",
     "updates.later": "Later",
     "updates.close": "Close",
@@ -922,7 +922,7 @@ export const translations: Record<LocaleCode, Record<TranslationKey, string>> = 
     "ui.tourNote": "Full multi-round show",
   },
   ar: {
-    "updates.portableApplying": "جاري تحديث النسخة المحمولة…",
+    "updates.portableApplying": "جاري التحديث…",
     "updates.portableHint": "اللعبة هتفتح من جديد كنسخة محمولة بدون تثبيت. النسخة السابقة هتفضل محفوظة. لو اللعبة في مجلد مشترك مع ملفات تانية، النسخة الجديدة هتفتح من مجلد منفصل.",
     "updates.portableRestart": "حدّث وأعد التشغيل",
     "gameplay.visual.mode.childhood": "صورة الطفولة",
@@ -939,10 +939,10 @@ export const translations: Record<LocaleCode, Record<TranslationKey, string>> = 
     "updates.available": "إصدار جديد جاهز للتحميل.",
     "updates.download": "حدّث الآن",
     "updates.downloading": "جاري تحميل التحديث…",
-    "updates.ready": "تم التحقق من التحديث وهو جاهز للتثبيت.",
+    "updates.ready": "جاهز لإعادة التشغيل.",
     "updates.install": "ثبّت وأعد التشغيل",
     "updates.installing": "جاري تشغيل مثبت ويندوز…",
-    "updates.error": "تعذر إكمال التحديث. تقدر تكمل اللعب على إصدارك الحالي.",
+    "updates.error": "تعذر التحديث. حاول مرة أخرى.",
     "updates.retry": "حاول مرة أخرى",
     "updates.later": "لاحقًا",
     "updates.close": "إغلاق",

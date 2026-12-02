@@ -89,34 +89,20 @@ export function UpdateNotice() {
     <aside className="game-update-notice" dir={snapshot.direction} lang={snapshot.locale}
       aria-labelledby="game-update-title" role="region">
       <header className="game-update-header">
-        <div className="game-update-emblem" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M24 32V9m-9 9 9-9 9 9M9 29v9a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-9" />
-          </svg>
-        </div>
-        <div className="game-update-heading">
-          <div className="game-update-accent" aria-hidden="true"><i/><i/></div>
-          <h2 id="game-update-title">{t(hasUpdate ? 'updates.title' : 'updates.panelTitle')}</h2>
-          <p role="status" aria-live="polite">{t(phase === 'installing' && state.distribution === 'portable' ? 'updates.portableApplying' : statusKey)}</p>
-        </div>
+        <h2 id="game-update-title" role="status" aria-live="polite">{t(phase === 'installing' && state.distribution === 'portable' ? 'updates.portableApplying' : statusKey)}</h2>
         <button type="button" className="game-update-close" disabled={phase === 'installing'} onClick={dismiss}
           aria-label={t('updates.close')}>×</button>
       </header>
       <div className="game-update-body">
         <div className="game-update-versions">
           <div><small>{t('updates.currentVersion')}</small><strong dir="ltr">v{state.currentVersion || '—'}</strong></div>
-          {hasUpdate && <><span className="game-update-arrow" aria-hidden="true">→</span>
+          {hasUpdate && <><span className="game-update-arrow" aria-hidden="true">{snapshot.direction === 'rtl' ? '←' : '→'}</span>
             <div className="game-update-new"><small>{t('updates.latestVersion')}</small><strong dir="ltr">v{state.version}</strong></div></>}
         </div>
-        {hasUpdate && <div className="game-update-notes">
-          <h3>{t('updates.notes')}</h3>
-          <p dir="auto">{state.notes?.trim() || t('updates.noNotes')}</p>
-        </div>}
         {(phase === 'downloading' || phase === 'ready') && <div className="game-update-progress">
           <progress max={100} value={state.percent ?? 0} aria-label={t('updates.progress')}/>
           <b dir="ltr">{state.percent ?? 0}%</b>
         </div>}
-        {phase === 'ready' && <p className="game-update-hint">{t(state.distribution === 'portable' ? 'updates.portableHint' : 'updates.installHint')}</p>}
         <footer className="game-update-actions">
           <button type="button" className="game-update-secondary" disabled={phase === 'installing'} onClick={dismiss}>
             {t(hasUpdate ? 'updates.later' : 'updates.close')}

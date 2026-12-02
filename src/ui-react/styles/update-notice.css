@@ -1,7 +1,7 @@
 /* In-app updates: follows the casual settings palette, no global game overrides. */
 html body .game-update-notice {
   position: fixed; inset-inline-end: 30px; inset-block-start: 28px;
-  z-index: 540; box-sizing: border-box; width: min(460px, calc(100vw - 32px));
+  z-index: 540; box-sizing: border-box; width: min(400px, calc(100vw - 32px));
   max-height: calc(100dvh - 56px); overflow: auto; pointer-events: auto;
   color: #f2f8ff; text-align: start; border: 1px solid rgba(109,202,241,.45);
   border-radius: 20px; background: linear-gradient(155deg,#131b3b,#10152e 55%,#1a1535);
@@ -9,33 +9,21 @@ html body .game-update-notice {
   font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
 }
 .game-update-notice *, .game-update-notice *::before, .game-update-notice *::after { box-sizing: border-box; }
-.game-update-header { display: flex; align-items: center; gap: 14px; padding: 20px 20px 16px; background: radial-gradient(ellipse at 20% 0,rgba(41,180,233,.14),transparent 70%); }
-.game-update-emblem { display:grid; place-items:center; flex: 0 0 55px; height:55px; border-radius:15px; color:#81f1ff; background:linear-gradient(145deg,#244a68,#25304f); border:1px solid #478b9e; }
-.game-update-emblem svg { width:32px; height:32px; }
-.game-update-heading { flex:1; min-width:0; }
-.game-update-accent { display:flex; gap:4px; margin-bottom:7px; }
-.game-update-accent i { width:30px; height:4px; border-radius:2px; background:#36dff0; }
-.game-update-accent i+i { width:16px; background:#f75bce; }
-html body .game-update-notice h2 { font: 800 22px/1.25 'Segoe UI', Tahoma, sans-serif; margin:0; color:#fff; text-transform:none; letter-spacing:normal; }
-.game-update-heading p { margin:5px 0 0; color:#b4c5dc; font-size:13px; line-height:1.5; }
-.game-update-body { padding:0 20px 20px; }
-.game-update-versions { display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid #374867; border-radius:12px; background:#0c142c; }
-.game-update-versions div { min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; }
+.game-update-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; }
+html body .game-update-notice h2 { font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.5; flex: 1; min-width: 0; margin:0; color:#fff; text-transform:none; letter-spacing:normal; }
+.game-update-body { padding:0 16px 16px; }
+.game-update-versions { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:10px; padding:10px 12px; border:1px solid #374867; border-radius:12px; background:#0c142c; }
+.game-update-versions div { min-width:0; flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
 .game-update-versions small { font-size:11px; color:#a5b5d0; }
 .game-update-versions strong { font-size:18px; color:#e2edff; font-variant-numeric:tabular-nums; unicode-bidi:isolate; }
 .game-update-versions .game-update-new strong { color:#6ce5eb; }
 .game-update-arrow { color:#6ce5eb; }
-.game-update-notice[dir=rtl] .game-update-arrow { transform:rotate(180deg); }
-.game-update-notes { padding:14px 0 6px; }
-.game-update-notes h3 { font-size:12px; color:#c0cde4; font-weight:750; margin:0 0 6px; text-transform:none; }
-.game-update-notes p { white-space:pre-wrap; overflow-wrap:anywhere; max-height:130px; overflow:auto; margin:0; color:#e2ecfc; font-size:13px; line-height:1.55; }
 .game-update-progress { display:flex; align-items:center; gap:12px; margin-block:16px 4px; }
 .game-update-progress progress { flex:1; min-width:0; height:10px; appearance:none; border:0; border-radius:999px; overflow:hidden; background:#303e61; }
 .game-update-progress progress::-webkit-progress-bar { background:#303e61; border-radius:999px; }
 .game-update-progress progress::-webkit-progress-value { background:linear-gradient(90deg,#36dff0,#f75bce); border-radius:999px; }
 .game-update-progress b { font-size:13px; color:#d2faff; }
-.game-update-hint { font-size:12px; line-height:1.55; color:#adbed5; margin:10px 0 0; }
-.game-update-actions { display:flex; align-items:center; justify-content:flex-end; gap:9px; margin-top:17px; }
+.game-update-actions { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:12px; }
 html body .game-update-notice button, html body .settings-modal.casual-settings button.game-update-check {
   font: 700 13px/1.3 'Segoe UI',Tahoma,sans-serif !important; border-radius:10px !important;
   min-height:39px; padding:8px 14px !important; cursor:pointer; text-transform:none !important;
