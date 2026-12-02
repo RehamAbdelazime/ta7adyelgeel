@@ -2,6 +2,8 @@ export type LocaleCode = 'en' | 'ar';
 export type TextDirection = 'ltr' | 'rtl';
 
 export type TranslationKey =
+  | 'gameplay.visual.mode.childhood'
+  | 'game.visualguessservice.whoStarChildhood'
   | 'updates.currentVersion'
   | 'updates.check'
   | 'updates.title'

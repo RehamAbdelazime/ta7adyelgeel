@@ -357,7 +357,9 @@
     "updates.close": "Close",
     "updates.unsupported": "In-app installation is available in the packaged Windows x64 game.",
     "updates.installHint": "Setup will close and reopen the game. If you use the portable ZIP, it installs a separate Windows copy.",
-    "updates.progress": "Download progress"
+    "updates.progress": "Download progress",
+    "gameplay.visual.mode.childhood": "CHILDHOOD",
+    "game.visualguessservice.whoStarChildhood": "Who is this celebrity as a child?"
   },
   "ar": {
     "app.logo.main": "تحدي الجيل",
@@ -718,6 +720,8 @@
     "updates.close": "إغلاق",
     "updates.unsupported": "التحديث من داخل اللعبة متاح في نسخة ويندوز 64 بت.",
     "updates.installHint": "المثبت هيقفل اللعبة ويفتحها بعد التحديث. لو بتستخدم النسخة المحمولة، هيثبت نسخة ويندوز منفصلة.",
-    "updates.progress": "تقدم التحميل"
+    "updates.progress": "تقدم التحميل",
+    "gameplay.visual.mode.childhood": "صورة الطفولة",
+    "game.visualguessservice.whoStarChildhood": "مين المشهور ده وهو صغير؟"
   }
 }
