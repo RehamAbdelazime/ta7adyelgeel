@@ -2,6 +2,7 @@ export type LocaleCode = 'en' | 'ar';
 export type TextDirection = 'ltr' | 'rtl';
 
 export type TranslationKey =
+  | 'updates.failureDetails'
   | 'updates.applied'
   | 'updates.portableApplying'
   | 'updates.portableHint'

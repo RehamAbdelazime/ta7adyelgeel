@@ -94,6 +94,7 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
   const { UpdateService } = load('src/desktop-electron/updates/UpdateService.ts', {
     electron: { app: mockApp }, 'node:child_process': { spawn: mockSpawn }, './update-release.js': pure,
     './update-receipt.js': load('src/desktop-electron/updates/update-receipt.ts'),
+    './update-diagnostics.js': load('src/desktop-electron/updates/update-diagnostics.ts'),
     './portable-update.js': { detectDistribution: async () => edition },
     './portable-launch.js': { preparePortableUpdate: async request => {
       portableRequest=request;
@@ -153,6 +154,11 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
     helperFails=true;
     assert.equal((await resumed.install()).phase,'error');
     assert.equal(quits,1,'Never quit if the portable helper cannot acknowledge');
+    assert.equal(resumed.getState().failure.stage,'HELPER_STARTING');
+    assert.match(resumed.getState().failure.message,/No handshake/);
+    const diagnostic=JSON.parse(await fsp.readFile(path.join(temp,'update-diagnostics.json'),'utf8'));
+    assert.equal(diagnostic.stage,'HELPER_STARTING');
+    assert.match(diagnostic.error,/No handshake/);
     assert.equal(portableLaunches,0);
     assert.equal((await resumed.check()).phase,'ready','Retain verified ZIP after launch failure');
     helperFails=false;
@@ -237,7 +243,7 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
       const requestPath=path.join(modules,'request.json');
       await fsp.writeFile(requestPath,JSON.stringify({exe:fixtureExe,archive:portableZip,
         sha256:createHash('sha256').update(await fsp.readFile(portableZip)).digest('hex'),
-        version:'2.0.7',userData:data,temp}));
+        version:'2.0.7',sourceVersion:'2.0.6',userData:data,temp}));
       const runner=path.join(modules,'run.cjs');
       await fsp.writeFile(runner,"const {preparePortableUpdate}=require('./portable-launch.js'); const r=require('./request.json'); (async()=>{const h=await preparePortableUpdate({...r,parentPid:process.pid},r.temp); await h.commit();})().catch(e=>{console.error(e);process.exitCode=1;});");
       const applied=childProcess.spawnSync(process.execPath,[runner],{encoding:'utf8',timeout:40000,windowsHide:true,env:{...process.env,TA7ADY_UPDATE_TEST:'1'}});
@@ -253,6 +259,8 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
       }
       assert.match(helperLog,/Applied v2\.0\.7/,await fsp.readFile(logPath,'utf8')+'\n'+helperLog);
       assert(!fs.existsSync(portableZip),'Helper must finish after its original parent exits');
+      const stages=(await fsp.readFile(path.join(data,'update-diagnostics.log'),'utf8')).trim().split(/\r?\n/).map(line=>JSON.parse(line).stage);
+      for(const stage of ['HELPER_STARTED','HELPER_READY','WAITING_FOR_GAME_EXIT','GAME_CLOSED','CHECKSUM_VERIFIED','FILES_EXTRACTED','FILES_REPLACED','GAME_RESTARTED']) assert(stages.includes(stage),'Missing stage '+stage);
       assert.equal(await fsp.readFile(path.join(fixture,'resources','app.asar'),'utf8'),'NEW');
       assert.equal(await fsp.readFile(path.join(fixture,'my-notes.txt'),'utf8'),'do not touch');
       assert.equal(await fsp.readFile(path.join(fixture,'my-files','saved.txt'),'utf8'),'keep');
