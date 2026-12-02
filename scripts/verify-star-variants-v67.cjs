@@ -16,7 +16,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root,'src/game-core/miniga
 const stars = getVisualGuessBank('guess-star');
 const named = manifest.photos.filter(p=>p.name.ar?.trim());
 const persons = new Set(named.map(p=>p.personKey));
-assert.equal(stars.length, persons.size);
+assert.equal(stars.filter(star => star.photoVariants.length > 0).length, persons.size);
 assert(stars.length >= 30, 'File labels should expand the seven old named people');
 const starsById = new Map(stars.map(star => [star.id, star]));
 assert(stars.every(star => star.gender === 'female' || star.gender === 'male'), 'Every named person needs reviewed gender metadata');
@@ -62,12 +62,20 @@ for(let session=0;session<80;session++){
   assert(english.visualGuess.choices.every(choice => choice.label === starsById.get(choice.value)?.name.en), `English answer labels do not match bank for ${ref.name.en}`);
   assert.equal(new Set(choices.map(c=>c.value)).size,4,'Two photos of same person must NEVER become duplicate options');
   assert.equal(new Set(choices.map(c=>c.label)).size,4,'Visible names must all be distinct');
-  const v=ref.photoVariants.find(x=>intro.visualGuess.imageUrl.endsWith(x.asset));
-  assert(v && intro.visualGuess.eyesImageUrl.endsWith(v.eyesAsset),`Eye and full portrait mismatched for ${ref.name.ar}`);
+  if (intro.visualGuess.mode === 'childhood') {
+    const v=ref.childhoodVariants.find(x=>intro.visualGuess.imageUrl.endsWith(x.asset));
+    assert(v && intro.visualGuess.childhoodImageUrl.endsWith(v.childhoodAsset));
+    assert.equal(intro.visualGuess.eyesImageUrl,null);
+  } else {
+    const v=ref.photoVariants.find(x=>intro.visualGuess.imageUrl.endsWith(x.asset));
+    assert(v && intro.visualGuess.eyesImageUrl.endsWith(v.eyesAsset),`Eye and full portrait mismatched for ${ref.name.ar}`);
+    assert.equal(intro.visualGuess.childhoodImageUrl,null);
+  }
   assert.equal(intro.visualGuess.correctOptionNumber,null,'answer must stay hidden until reveal');
   game.resolveRound();const scored=game.getSnapshot('ar');
   assert.equal(scored.visualGuess.imageUrl,intro.visualGuess.imageUrl);
   assert.equal(scored.visualGuess.eyesImageUrl,intro.visualGuess.eyesImageUrl);
+  assert.equal(scored.visualGuess.childhoodImageUrl,intro.visualGuess.childhoodImageUrl);
   total++;
  }
 }
