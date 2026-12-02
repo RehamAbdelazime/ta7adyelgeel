@@ -5,7 +5,8 @@ import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { UpdateState } from '../bridge-contract.js';
-import { allowedDownloadUrl, parseRelease, RELEASE_API, type ReleaseCandidate } from './update-release.js';
+import { allowedDownloadUrl, parseRelease, RELEASE_API, type ReleaseCandidate, type UpdateDistribution } from './update-release.js';
+import { detectDistribution, portableUpdateCommand } from './portable-update.js';
 
 const CHECK_TIMEOUT = 15_000;
 const DOWNLOAD_TIMEOUT = 45 * 60_000;
@@ -15,6 +16,7 @@ export class UpdateService {
   private release: ReleaseCandidate | null = null;
   private staged: { directory: string; file: string } | null = null;
   private busy = false;
+  private distribution: UpdateDistribution | undefined;
   private sessionActive = false;
   constructor(private readonly notify: (state: UpdateState) => void) {}
 
@@ -24,7 +26,7 @@ export class UpdateService {
 
   private set(phase: UpdateState['phase'], percent?: number): UpdateState {
     this.state = {
-      currentVersion: app.getVersion(), phase,
+      currentVersion: app.getVersion(), phase, distribution: this.distribution,
       ...(this.release ? { version: this.release.version, notes: this.release.notes } : {}),
       ...(percent === undefined ? {} : { percent }),
     };
@@ -50,7 +52,8 @@ export class UpdateService {
         redirect: 'error', signal: AbortSignal.timeout(CHECK_TIMEOUT),
       });
       if (!response.ok) throw new Error('Release check failed: ' + response.status);
-      this.release = parseRelease(await response.json(), app.getVersion());
+      this.distribution = await detectDistribution(app.getPath('exe'));
+      this.release = parseRelease(await response.json(), app.getVersion(), this.distribution);
       return this.set(this.release ? 'available' : 'current');
     } catch (error) {
       console.warn('[updates] check failed', error);
@@ -128,12 +131,17 @@ export class UpdateService {
       for await (const chunk of createReadStream(file)) hash.update(chunk);
       if (hash.digest('hex') !== this.release.sha256) throw new Error('Staged installer changed');
       if (this.sessionActive) return this.set('ready', 100);
+      const command = this.release.distribution === 'portable'
+        ? portableUpdateCommand({ exe: app.getPath('exe'), archive: file, sha256: this.release.sha256,
+            version: this.release.version, userData: app.getPath('userData'), parentPid: process.pid })
+        : { file, args: [] };
       await new Promise<void>((resolve, reject) => {
-        const child = spawn(file, [], { detached: true, stdio: 'ignore', shell: false });
+        const child = spawn(command.file, command.args, { cwd: app.getPath('temp'), detached: true, stdio: 'ignore', shell: false, windowsHide: true });
         child.once('error', reject);
         child.once('spawn', () => { child.unref(); resolve(); });
       });
-      // NSIS handles the per-user installation and launches the updated app.
+      // The chosen distribution never changes. The portable helper waits for exit,
+      // validates/extracts the ZIP, swaps a dedicated folder and restarts without Setup.
       // Never install on ordinary app exit or without the explicit button.
       app.quit();
       return this.getState();
