@@ -213,8 +213,16 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
       assert.equal(backups.length,1);
       assert.equal(await fsp.readFile(path.join(temp,backups[0],'resources','app.asar'),'utf8'),'OLD');
       assert.match(await fsp.readFile(path.join(data,'portable-update.log'),'utf8'),/Applied v2\.0\.7/);
+      console.log('Windows integration PASS: actual ZIP extracted and applied at original path; backup and user files preserved.');
 
     }
     console.log('Desktop updater PASS: trusted release/redirects, offline, tamper rejection, session guard, separate ZIP and Setup paths, portable helper validation.');
-  } finally { await fsp.rm(temp, { recursive: true, force: true }); }
+  } catch (error) {
+    // Preserve the actual assertion even if the relaunched Windows process still
+    // holds a handle on the disposable fixture directory during cleanup.
+    console.error('Updater assertion failed:', error);
+    throw error;
+  } finally {
+    await fsp.rm(temp, { recursive: true, force: true, maxRetries: 30, retryDelay: 200 });
+  }
 })().catch(error => { console.error(error); process.exitCode = 1; });
