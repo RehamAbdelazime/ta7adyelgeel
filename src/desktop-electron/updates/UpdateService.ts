@@ -6,7 +6,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { UpdateState } from '../bridge-contract.js';
 import { allowedDownloadUrl, parseRelease, RELEASE_API, type ReleaseCandidate, type UpdateDistribution } from './update-release.js';
-import { detectDistribution, portableUpdateCommand } from './portable-update.js';
+import { detectDistribution } from './portable-update.js';
+import { preparePortableUpdate } from './portable-launch.js';
 import { claimAppliedPortableUpdate } from './update-receipt.js';
 
 const CHECK_TIMEOUT = 15_000;
@@ -180,19 +181,26 @@ export class UpdateService {
     this.busy = true;
     const { file } = this.staged;
     this.set('installing');
+    let verified = false;
     try {
       // Recheck the staged package immediately before applying it.
       if (!await this.verifyFile(file, this.release)) throw new Error('Staged update changed');
+      verified = true;
       if (this.sessionActive) return this.set('ready', 100);
-      const command = this.release.distribution === 'portable'
-        ? portableUpdateCommand({ exe: app.getPath('exe'), archive: file, sha256: this.release.sha256,
-            version: this.release.version, userData: app.getPath('userData'), parentPid: process.pid })
-        : { file, args: [] };
-      await new Promise<void>((resolve, reject) => {
-        const child = spawn(command.file, command.args, { cwd: app.getPath('temp'), detached: true, stdio: 'ignore', shell: false, windowsHide: true });
-        child.once('error', reject);
-        child.once('spawn', () => { child.unref(); resolve(); });
-      });
+      if (this.release.distribution === 'portable') {
+        const helper = await preparePortableUpdate({ exe: app.getPath('exe'), archive: file, sha256: this.release.sha256,
+          version: this.release.version, userData: app.getPath('userData'), parentPid: process.pid }, app.getPath('temp'));
+        try {
+          if (this.sessionActive) { helper.cancel(); return this.set('ready', 100); }
+          await helper.commit();
+        } catch (error) { helper.cancel(); throw error; }
+      } else {
+        await new Promise<void>((resolve, reject) => {
+          const child = spawn(file, [], { cwd: app.getPath('temp'), detached: true, stdio: 'ignore', shell: false, windowsHide: true });
+          child.once('error', reject);
+          child.once('spawn', () => { child.unref(); resolve(); });
+        });
+      }
       // The chosen distribution never changes. The portable helper waits for exit,
       // validates/extracts the ZIP, replaces runtime files at the same path and restarts.
       // Never install on ordinary app exit or without the explicit button.
@@ -200,7 +208,7 @@ export class UpdateService {
       return this.getState();
     } catch (error) {
       console.warn('[updates] install failed', error);
-      await this.clearStaged();
+      if (!verified) await this.clearStaged();
       return this.set('error');
     } finally { this.busy = false; }
   }

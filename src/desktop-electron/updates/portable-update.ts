@@ -20,6 +20,7 @@ export async function detectDistribution(exe: string): Promise<UpdateDistributio
 type PortableRequest = {
   exe: string; archive: string; sha256: string; version: string;
   userData: string; parentPid: number;
+  controlDir?: string;
 };
 
 // All paths come from the trusted main process, not from the renderer or release notes.
@@ -38,9 +39,27 @@ $mayRestart = $false
 $rollbackOk = $true
 try {
   if ($null -eq $parent -or [IO.Path]::GetFileName($cfg.exe) -ne 'Ta7ady ElGeel.exe') { throw 'Unsafe application directory.' }
+  if ($cfg.controlDir) {
+    [IO.File]::WriteAllText((Join-Path $cfg.controlDir 'ready'), 'ready')
+    $deadline = [DateTime]::UtcNow.AddSeconds(60)
+    while (-not [IO.File]::Exists((Join-Path $cfg.controlDir 'apply'))) {
+      if ([DateTime]::UtcNow -gt $deadline) { throw 'Game did not authorize update.' }
+      Start-Sleep -Milliseconds 100
+    }
+  }
   $running = Get-Process -Id ([int]$cfg.parentPid) -ErrorAction SilentlyContinue
   if ($null -ne $running) { if (-not $running.WaitForExit(90000)) { throw 'Game did not exit.' } }
   $mayRestart = $true
+  # Wait for Electron renderer/GPU processes using the same executable to exit.
+  $deadline = [DateTime]::UtcNow.AddSeconds(30)
+  do {
+    $remaining = @(Get-Process -Name 'Ta7ady ElGeel' -ErrorAction SilentlyContinue | Where-Object {
+      try { $_.Path -and [IO.Path]::GetFullPath($_.Path).Equals($cfg.exe,[StringComparison]::OrdinalIgnoreCase) } catch { $false }
+    })
+    if ($remaining.Count -eq 0) { break }
+    if ([DateTime]::UtcNow -gt $deadline) { throw 'Game processes still hold the application files.' }
+    Start-Sleep -Milliseconds 250
+  } while ($true)
   if ((Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Application directory is a link.' }
   if ((Get-Item -LiteralPath $parent.FullName).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Parent directory is a link.' }
   if (Test-Path -LiteralPath (Join-Path $root 'resources\ta7ady-installed.flag')) { throw 'Installed copy must not use the portable updater.' }
