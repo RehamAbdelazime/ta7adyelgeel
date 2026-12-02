@@ -60,7 +60,10 @@ export class UpdateService {
   private async clearStaged(): Promise<void> {
     const old = this.staged;
     this.staged = null;
-    if (old) await fs.rm(old.directory, { recursive: true, force: true }).catch(() => undefined);
+    if (old) {
+      await fs.unlink(old.file).catch(() => undefined);
+      await fs.rmdir(old.directory).catch(() => undefined);
+    }
   }
 
   async check(): Promise<UpdateState> {

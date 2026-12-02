@@ -140,7 +140,11 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
     metadata=both();
     assert.equal((await portable.check()).distribution,'portable');
     assert.equal((await portable.download()).phase,'ready');
-    assert.equal((await portable.install()).phase,'installing');
+    // A close/reopen must recover the verified package without downloading twice.
+    const resumed = new UpdateService(()=>{});
+    assert.equal((await resumed.check()).phase,'ready');
+    assert.equal(resumed.getState().percent,100);
+    assert.equal((await resumed.install()).phase,'installing');
     assert.equal(portableLaunches,1);
     assert.equal(path.basename(portableRequest.archive),zipName);
     assert.equal(portableRequest.sha256,digest);
@@ -171,6 +175,44 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
         '$tokens=$null; $errors=$null; [System.Management.Automation.Language.Parser]::ParseFile($env:TA7ADY_PARSE_SCRIPT,[ref]$tokens,[ref]$errors) | Out-Null; if ($errors.Count) { $errors | Out-String | Write-Error; exit 1 }'],
         {encoding:'utf8',env:{...process.env,TA7ADY_PARSE_SCRIPT:scriptPath}});
       assert.equal(result.status,0,result.stderr||String(result.error||''));
+
+      // Execute the real helper against an isolated fixture (never against the installed game).
+      const fixture=path.join(temp,'portable-fixture'), payload=path.join(temp,'portable-new');
+      const data=path.join(temp,'fixture-data'), portableZip=path.join(temp,'fixture-portable.zip');
+      const fixtureExe=path.join(fixture,'Ta7ady ElGeel.exe');
+      for (const dir of [fixture,payload]) {
+        await fsp.mkdir(path.join(dir,'resources'),{recursive:true});
+        await fsp.writeFile(path.join(dir,'resources','app.asar'),dir===fixture?'OLD':'NEW');
+        for(const name of ['icudtl.dat','ffmpeg.dll','chrome_100_percent.pak']) await fsp.writeFile(path.join(dir,name),dir===fixture?'old':'new');
+        await fsp.copyFile(path.join(process.env.SystemRoot,'System32','whoami.exe'),path.join(dir,'Ta7ady ElGeel.exe'));
+      }
+      await fsp.writeFile(path.join(fixture,'my-notes.txt'),'do not touch');
+      await fsp.mkdir(path.join(fixture,'my-files'));
+      await fsp.writeFile(path.join(fixture,'my-files','saved.txt'),'keep');
+      await fsp.mkdir(data);await fsp.writeFile(path.join(data,'settings.json'),'preserved');
+      const childProcess=require('node:child_process');
+      const archived=childProcess.spawnSync(command.file,['-NoProfile','-NonInteractive','-Command',
+        "Compress-Archive -Path (Join-Path $env:TA7ADY_FIXTURE_PAYLOAD '*') -DestinationPath $env:TA7ADY_FIXTURE_ZIP -ErrorAction Stop"],
+        {encoding:'utf8',timeout:30000,env:{...process.env,TA7ADY_FIXTURE_PAYLOAD:payload,TA7ADY_FIXTURE_ZIP:portableZip}});
+      assert.equal(archived.status,0,archived.stderr||String(archived.error||''));
+      // Wait for a disposable subprocess to exit, just like a real Electron shutdown.
+      const exited=childProcess.spawnSync(path.join(process.env.SystemRoot,'System32','whoami.exe'),[],{encoding:'utf8'});
+      assert.equal(exited.status,0);
+      const upgrade=actual.portableUpdateCommand({exe:fixtureExe,archive:portableZip,
+        sha256:createHash('sha256').update(await fsp.readFile(portableZip)).digest('hex'),
+        version:'2.0.7',userData:data,parentPid:exited.pid},process.env.SystemRoot);
+      const applied=childProcess.spawnSync(upgrade.file,upgrade.args,{encoding:'utf8',timeout:45000,windowsHide:true});
+      assert.equal(applied.status,0,applied.stderr||String(applied.error||''));
+      assert.equal(await fsp.readFile(path.join(fixture,'resources','app.asar'),'utf8'),'NEW');
+      assert.equal(await fsp.readFile(path.join(fixture,'my-notes.txt'),'utf8'),'do not touch');
+      assert.equal(await fsp.readFile(path.join(fixture,'my-files','saved.txt'),'utf8'),'keep');
+      assert.equal(await fsp.readFile(path.join(data,'settings.json'),'utf8'),'preserved');
+      assert.equal(await actual.detectDistribution(fixtureExe),'portable');
+      const backups=(await fsp.readdir(temp)).filter(name=>name.startsWith('portable-fixture.backup-'));
+      assert.equal(backups.length,1);
+      assert.equal(await fsp.readFile(path.join(temp,backups[0],'resources','app.asar'),'utf8'),'OLD');
+      assert.match(await fsp.readFile(path.join(data,'portable-update.log'),'utf8'),/Applied v2\.0\.7/);
+
     }
     console.log('Desktop updater PASS: trusted release/redirects, offline, tamper rejection, session guard, separate ZIP and Setup paths, portable helper validation.');
   } finally { await fsp.rm(temp, { recursive: true, force: true }); }

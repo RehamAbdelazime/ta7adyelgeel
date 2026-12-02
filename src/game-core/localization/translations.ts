@@ -16,7 +16,7 @@ export function setRuntimeTranslations(overrides: RuntimeTranslationOverrides): 
 export const translations: Record<LocaleCode, Record<TranslationKey, string>> = {
   en: {
     "updates.portableApplying": "Updating…",
-    "updates.portableHint": "The game will restart as a portable app, without an installer. Your previous files are kept as a backup. If the game shares a folder with other files, the new portable copy opens from its own folder.",
+    "updates.portableHint": "The game will restart from the same location without an installer.",
     "updates.portableRestart": "Apply update & restart",
     "gameplay.visual.mode.childhood": "CHILDHOOD",
     "game.visualguessservice.whoStarChildhood": "Who is this celebrity as a child?",
@@ -923,7 +923,7 @@ export const translations: Record<LocaleCode, Record<TranslationKey, string>> = 
   },
   ar: {
     "updates.portableApplying": "جاري التحديث…",
-    "updates.portableHint": "اللعبة هتفتح من جديد كنسخة محمولة بدون تثبيت. النسخة السابقة هتفضل محفوظة. لو اللعبة في مجلد مشترك مع ملفات تانية، النسخة الجديدة هتفتح من مجلد منفصل.",
+    "updates.portableHint": "اللعبة هتفتح من نفس المكان بدون تثبيت.",
     "updates.portableRestart": "طبّق التحديث وأعد التشغيل",
     "gameplay.visual.mode.childhood": "صورة الطفولة",
     "game.visualguessservice.whoStarChildhood": "مين المشهور ده وهو صغير؟",

@@ -35,6 +35,7 @@ $backup = $null
 $movedOld = New-Object 'System.Collections.Generic.List[string]'
 $movedNew = New-Object 'System.Collections.Generic.List[string]'
 $mayRestart = $false
+$rollbackOk = $true
 try {
   if ($null -eq $parent -or [IO.Path]::GetFileName($cfg.exe) -ne 'Ta7ady ElGeel.exe') { throw 'Unsafe application directory.' }
   $running = Get-Process -Id ([int]$cfg.parentPid) -ErrorAction SilentlyContinue
@@ -128,6 +129,10 @@ try {
     $movedNew.Add($entry.Name)
   }
   Start-Process -FilePath $cfg.exe -WorkingDirectory $root -ErrorAction Stop
+  try {
+    [IO.Directory]::CreateDirectory($cfg.userData) | Out-Null
+    [IO.File]::AppendAllText((Join-Path $cfg.userData 'portable-update.log'), ([DateTime]::UtcNow.ToString('o') + ' Applied v' + $cfg.version + ' at ' + $root + [Environment]::NewLine))
+  } catch {}
   if ($null -ne $stage -and (Test-Path -LiteralPath $stage)) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
   Remove-Item -LiteralPath $cfg.archive -Force -ErrorAction SilentlyContinue
 } catch {
@@ -139,12 +144,16 @@ try {
       foreach ($name in $movedNew) { Move-Entry (Join-Path $root $name) (Join-Path $failed $name) }
     }
     foreach ($name in $movedOld) { Move-Entry (Join-Path $backup $name) (Join-Path $root $name) }
-  } catch { $failure += ' Rollback failed; original files remain at ' + $backup }
+  } catch { $rollbackOk = $false; $failure += ' Rollback failed; original files remain at ' + $backup }
+  try {
+    [IO.Directory]::CreateDirectory($cfg.userData) | Out-Null
+    [IO.File]::AppendAllText((Join-Path $cfg.userData 'portable-update.log'), ([DateTime]::UtcNow.ToString('o') + ' ' + $failure + [Environment]::NewLine))
+  } catch {}
   try {
     Add-Type -AssemblyName System.Windows.Forms
     [Windows.Forms.MessageBox]::Show('Portable update failed. '+$failure,'Ta7ady ElGeel') | Out-Null
   } catch {}
-  if ($mayRestart -and (Test-Path -LiteralPath $cfg.exe -PathType Leaf)) {
+  if ($mayRestart -and $rollbackOk -and (Test-Path -LiteralPath $cfg.exe -PathType Leaf)) {
     Start-Process -FilePath $cfg.exe -WorkingDirectory $root -ErrorAction SilentlyContinue
   }
   exit 1

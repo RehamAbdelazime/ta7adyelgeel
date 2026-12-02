@@ -12,4 +12,9 @@ for(const needed of ['updates.currentVersion','updates.latestVersion','updates.d
 }
 assert(ui.includes("snapshot.direction === 'rtl' ? '←' : '→'"));
 assert(css.includes('grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)'));
+const settings=read('src/ui-react/components/settings/AppSettingsButton.tsx');
+assert(settings.includes('game-update-inline-status'));
+assert(settings.includes("updates.state.phase === 'current' ? t('updates.current')"));
+assert(ui.includes('visible: !settingsOpen'));
+assert(!ui.includes('visible: manual ||'));
 console.log('Compact update notice PASS: only one status, versions, progress and actions; bilingual direction and portable behavior retained.');
