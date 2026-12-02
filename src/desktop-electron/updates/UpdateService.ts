@@ -7,6 +7,7 @@ import path from 'node:path';
 import type { UpdateState } from '../bridge-contract.js';
 import { allowedDownloadUrl, parseRelease, RELEASE_API, type ReleaseCandidate, type UpdateDistribution } from './update-release.js';
 import { detectDistribution, portableUpdateCommand } from './portable-update.js';
+import { claimAppliedPortableUpdate } from './update-receipt.js';
 
 const CHECK_TIMEOUT = 15_000;
 const DOWNLOAD_TIMEOUT = 45 * 60_000;
@@ -20,6 +21,15 @@ export class UpdateService {
   private sessionActive = false;
   constructor(private readonly notify: (state: UpdateState) => void) {}
 
+  async initialize(): Promise<void> {
+    if (!app.isPackaged || process.platform !== 'win32') return;
+    try {
+      if (await detectDistribution(app.getPath('exe')) !== 'portable') return;
+      const appliedVersion = await claimAppliedPortableUpdate(app.getPath('userData'), app.getPath('exe'), app.getVersion());
+      if (appliedVersion) this.state = { ...this.state, appliedVersion };
+    } catch { /* A missing receipt must never prevent the game from starting. */ }
+  }
+
   getState(): UpdateState { return { ...this.state }; }
 
   setSessionActive(active: boolean): void { this.sessionActive = active; }
@@ -27,6 +37,7 @@ export class UpdateService {
   private set(phase: UpdateState['phase'], percent?: number): UpdateState {
     this.state = {
       currentVersion: app.getVersion(), phase, distribution: this.distribution,
+      ...(this.state.appliedVersion ? { appliedVersion: this.state.appliedVersion } : {}),
       ...(this.release ? { version: this.release.version, notes: this.release.notes } : {}),
       ...(percent === undefined ? {} : { percent }),
     };
