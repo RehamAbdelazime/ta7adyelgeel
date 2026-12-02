@@ -231,6 +231,8 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
       assert.equal(backups.length,1);
       assert.equal(await fsp.readFile(path.join(temp,backups[0],'resources','app.asar'),'utf8'),'OLD');
       assert.match(await fsp.readFile(path.join(data,'portable-update.log'),'utf8'),/Applied v2\.0\.7/);
+      assert.equal(await claimAppliedPortableUpdate(data,fixtureExe,'2.0.7'),'2.0.7');
+      assert.equal(await claimAppliedPortableUpdate(data,fixtureExe,'2.0.7'),undefined);
       console.log('Windows integration PASS: actual ZIP extracted and applied at original path; backup and user files preserved.');
 
     }
