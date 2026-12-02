@@ -64,6 +64,13 @@ assert(!allowedDownloadUrl('https://github.com.example.com/file'));
 assert(!allowedDownloadUrl('http://github.com/file'));
 assert(!allowedDownloadUrl('https://github.com@evil.example/file'));
 assert(!allowedDownloadUrl('file:///C:/setup.exe'));
+const testRelease=both();
+testRelease.tag_name='test-v2.0.5';testRelease.prerelease=true;
+for(const asset of testRelease.assets) asset.browser_download_url=asset.browser_download_url.replace('/download/v','/download/test-v');
+assert.throws(()=>parseRelease(testRelease,'2.0.4','portable'));
+assert.equal(pure.parseTestReleases([both(),testRelease],'2.0.4','portable').version,'2.0.5');
+assert.equal(pure.parseTestReleases([both()],'2.0.4','portable'),null);
+assert.equal(pure.parseTestReleases([testRelease],'2.0.5','portable'),null);
 
 (async () => {
   const temp = await fsp.mkdtemp(path.join(os.tmpdir(), 'ta7ady-update-test-'));
@@ -92,7 +99,7 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
     return child;
   };
   const { UpdateService } = load('src/desktop-electron/updates/UpdateService.ts', {
-    electron: { app: mockApp }, 'node:child_process': { spawn: mockSpawn }, './update-release.js': pure,
+    electron: { app: mockApp }, 'node:child_process': { spawn: mockSpawn }, './update-release.js': { ...pure, TEST_CHANNEL: false },
     './update-receipt.js': load('src/desktop-electron/updates/update-receipt.ts'),
     './update-diagnostics.js': load('src/desktop-electron/updates/update-diagnostics.ts'),
     './portable-update.js': { detectDistribution: async () => edition },

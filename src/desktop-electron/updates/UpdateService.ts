@@ -5,7 +5,7 @@ import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { UpdateState } from '../bridge-contract.js';
-import { allowedDownloadUrl, parseRelease, RELEASE_API, type ReleaseCandidate, type UpdateDistribution } from './update-release.js';
+import { allowedDownloadUrl, parseRelease, parseTestReleases, RELEASE_API, TEST_RELEASE_API, TEST_CHANNEL, type ReleaseCandidate, type UpdateDistribution } from './update-release.js';
 import { detectDistribution } from './portable-update.js';
 import { preparePortableUpdate } from './portable-launch.js';
 import { claimAppliedPortableUpdate } from './update-receipt.js';
@@ -116,13 +116,14 @@ export class UpdateService {
     this.release = null;
     this.set('checking');
     try {
-      const response = await fetch(RELEASE_API, {
+      const response = await fetch(TEST_CHANNEL ? TEST_RELEASE_API : RELEASE_API, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Ta7ady-ElGeel-Updater', 'X-GitHub-Api-Version': '2022-11-28' },
         redirect: 'error', signal: AbortSignal.timeout(CHECK_TIMEOUT),
       });
       if (!response.ok) throw new Error('Release check failed: ' + response.status);
       this.distribution = await detectDistribution(app.getPath('exe'));
-      this.release = parseRelease(await response.json(), app.getVersion(), this.distribution);
+      const metadata = await response.json();
+      this.release = TEST_CHANNEL ? parseTestReleases(metadata, app.getVersion(), this.distribution) : parseRelease(metadata, app.getVersion(), this.distribution);
       if (this.release) {
         this.staged = await this.findStaged(this.release);
         if (this.staged) return this.set('ready', 100);
