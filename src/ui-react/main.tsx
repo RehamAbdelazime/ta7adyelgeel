@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { UpdateProvider, UpdateNotice } from './components/settings/UpdateNotice';
+import './styles/update-notice.css';
 import { GameProvider } from './context/GameContext';
 import { TwitchConnectionProvider } from './context/TwitchConnectionContext';
 import { LocalizationProvider } from './context/LocalizationContext';
@@ -81,7 +83,10 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     <GameProvider>
       <LocalizationProvider>
         <TwitchConnectionProvider>
-          <App />
+          <UpdateProvider>
+            <App />
+            <UpdateNotice />
+          </UpdateProvider>
         </TwitchConnectionProvider>
       </LocalizationProvider>
     </GameProvider>

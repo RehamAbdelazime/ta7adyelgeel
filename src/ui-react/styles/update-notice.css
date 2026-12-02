@@ -1,0 +1,54 @@
+/* In-app updates: follows the casual settings palette, no global game overrides. */
+html body .game-update-notice {
+  position: fixed; inset-inline-end: 30px; inset-block-start: 28px;
+  z-index: 540; box-sizing: border-box; width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 56px); overflow: auto; pointer-events: auto;
+  color: #f2f8ff; text-align: start; border: 1px solid rgba(109,202,241,.45);
+  border-radius: 20px; background: linear-gradient(155deg,#131b3b,#10152e 55%,#1a1535);
+  box-shadow: 0 24px 70px rgba(0,0,13,.63), inset 0 1px 0 rgba(255,255,255,.1);
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+.game-update-notice *, .game-update-notice *::before, .game-update-notice *::after { box-sizing: border-box; }
+.game-update-header { display: flex; align-items: center; gap: 14px; padding: 20px 20px 16px; background: radial-gradient(ellipse at 20% 0,rgba(41,180,233,.14),transparent 70%); }
+.game-update-emblem { display:grid; place-items:center; flex: 0 0 55px; height:55px; border-radius:15px; color:#81f1ff; background:linear-gradient(145deg,#244a68,#25304f); border:1px solid #478b9e; }
+.game-update-emblem svg { width:32px; height:32px; }
+.game-update-heading { flex:1; min-width:0; }
+.game-update-accent { display:flex; gap:4px; margin-bottom:7px; }
+.game-update-accent i { width:30px; height:4px; border-radius:2px; background:#36dff0; }
+.game-update-accent i+i { width:16px; background:#f75bce; }
+html body .game-update-notice h2 { font: 800 22px/1.25 'Segoe UI', Tahoma, sans-serif; margin:0; color:#fff; text-transform:none; letter-spacing:normal; }
+.game-update-heading p { margin:5px 0 0; color:#b4c5dc; font-size:13px; line-height:1.5; }
+.game-update-body { padding:0 20px 20px; }
+.game-update-versions { display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid #374867; border-radius:12px; background:#0c142c; }
+.game-update-versions div { min-width:0; flex:1; display:flex; flex-direction:column; gap:4px; }
+.game-update-versions small { font-size:11px; color:#a5b5d0; }
+.game-update-versions strong { font-size:18px; color:#e2edff; font-variant-numeric:tabular-nums; unicode-bidi:isolate; }
+.game-update-versions .game-update-new strong { color:#6ce5eb; }
+.game-update-arrow { color:#6ce5eb; }
+.game-update-notice[dir=rtl] .game-update-arrow { transform:rotate(180deg); }
+.game-update-notes { padding:14px 0 6px; }
+.game-update-notes h3 { font-size:12px; color:#c0cde4; font-weight:750; margin:0 0 6px; text-transform:none; }
+.game-update-notes p { white-space:pre-wrap; overflow-wrap:anywhere; max-height:130px; overflow:auto; margin:0; color:#e2ecfc; font-size:13px; line-height:1.55; }
+.game-update-progress { display:flex; align-items:center; gap:12px; margin-block:16px 4px; }
+.game-update-progress progress { flex:1; min-width:0; height:10px; appearance:none; border:0; border-radius:999px; overflow:hidden; background:#303e61; }
+.game-update-progress progress::-webkit-progress-bar { background:#303e61; border-radius:999px; }
+.game-update-progress progress::-webkit-progress-value { background:linear-gradient(90deg,#36dff0,#f75bce); border-radius:999px; }
+.game-update-progress b { font-size:13px; color:#d2faff; }
+.game-update-hint { font-size:12px; line-height:1.55; color:#adbed5; margin:10px 0 0; }
+.game-update-actions { display:flex; align-items:center; justify-content:flex-end; gap:9px; margin-top:17px; }
+html body .game-update-notice button, html body .settings-modal.casual-settings button.game-update-check {
+  font: 700 13px/1.3 'Segoe UI',Tahoma,sans-serif !important; border-radius:10px !important;
+  min-height:39px; padding:8px 14px !important; cursor:pointer; text-transform:none !important;
+  text-shadow:none !important; box-shadow:none !important; filter:none !important; transform:none !important;
+}
+html body .game-update-notice button::before, html body .game-update-notice button::after { content:none !important; display:none !important; }
+html body .game-update-notice .game-update-primary { color:#063243 !important; border:1px solid #abfdff !important; background:linear-gradient(115deg,#3bdaed,#77e7eb) !important; }
+html body .game-update-notice .game-update-secondary, html body .game-update-notice .game-update-close, html body .settings-modal.casual-settings button.game-update-check { color:#dce9ff !important; border:1px solid #526886 !important; background:#23304d !important; }
+html body .game-update-notice .game-update-close { flex:0 0 32px; align-self:flex-start; width:32px; min-height:32px; padding:0 !important; font-size:22px !important; }
+html body .game-update-notice button:disabled, html body .settings-modal.casual-settings button.game-update-check:disabled { opacity:.48; cursor:not-allowed; }
+html body .game-update-notice button:focus-visible, html body .settings-modal.casual-settings button.game-update-check:focus-visible { outline:2px solid #ffe5aa; outline-offset:3px; }
+.casual-settings .game-update-version { color:#81e7ed !important; font-size:14px !important; font-weight:750 !important; align-self:flex-start; }
+.game-update-busy { width:18px; height:18px; border:2px solid #526886; border-top-color:#6ce5eb; border-radius:50%; animation:game-update-spin 1s linear infinite; }
+@keyframes game-update-spin { to { transform:rotate(360deg); } }
+@media (max-width:650px) { html body .game-update-notice { inset-inline-end:16px; inset-block-start:16px; max-height:calc(100dvh - 32px); } }
+@media (prefers-reduced-motion:reduce) { .game-update-busy { animation:none; } }

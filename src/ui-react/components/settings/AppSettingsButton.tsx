@@ -6,6 +6,7 @@ import { useTwitchConnection } from '../../context/TwitchConnectionContext';
 import { useAudioTuning } from '../../context/AudioTuningContext';
 import { useTranslation } from '../../i18n/useTranslation';
 import { OPEN_APP_SETTINGS_EVENT } from '../../events/app-ui-events';
+import { useUpdates } from './UpdateNotice';
 
 const DEFAULT_DISPLAY_SETTINGS: DisplaySettings = {
   displayMode: 'borderless',
@@ -29,6 +30,7 @@ export function AppSettingsButton() {
   const { snapshot, actions } = useGame();
   const { isConnected, status, disconnect } = useTwitchConnection();
   const t = useTranslation();
+  const updates = useUpdates();
   const { tuning: audioTuning, setGlobalVolume } = useAudioTuning();
   const [isOpen, setIsOpen] = useState(false);
   const [savedDisplaySettings, setSavedDisplaySettings] = useState<DisplaySettings>(DEFAULT_DISPLAY_SETTINGS);
@@ -373,6 +375,18 @@ export function AppSettingsButton() {
                   </div>
                 </div>
               ) : null}
+
+              <div className="casual-settings-row casual-settings-version-row">
+                <div className="casual-settings-label">
+                  <span>{t('updates.currentVersion')}</span>
+                  <small className="game-update-version" dir="ltr">v{updates.state.currentVersion || '—'}</small>
+                </div>
+                <button className="game-update-check" type="button"
+                  disabled={!updates.supported || isApplying || snapshot.tour.isTourActive || hasAnyChanges}
+                  onClick={() => { closeSettings(); updates.open(); }}>
+                  {t('updates.check')}
+                </button>
+              </div>
 
               {isActiveSession ? (
                 <div className="casual-settings-session">
