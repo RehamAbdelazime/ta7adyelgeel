@@ -15,6 +15,9 @@ export function setRuntimeTranslations(overrides: RuntimeTranslationOverrides): 
 
 export const translations: Record<LocaleCode, Record<TranslationKey, string>> = {
   en: {
+    "updates.portableApplying": "Applying portable update…",
+    "updates.portableHint": "The game will restart as a portable app, without an installer. Your previous files are kept as a backup. If the game shares a folder with other files, the new portable copy opens from its own folder.",
+    "updates.portableRestart": "Update and restart",
     "gameplay.visual.mode.childhood": "CHILDHOOD",
     "game.visualguessservice.whoStarChildhood": "Who is this celebrity as a child?",
     "updates.currentVersion": "Current version",
@@ -37,7 +40,7 @@ export const translations: Record<LocaleCode, Record<TranslationKey, string>> = 
     "updates.later": "Later",
     "updates.close": "Close",
     "updates.unsupported": "In-app installation is available in the packaged Windows x64 game.",
-    "updates.installHint": "Setup will close and reopen the game. If you use the portable ZIP, it installs a separate Windows copy.",
+    "updates.installHint": "Setup will close and reopen the installed game.",
     "updates.progress": "Download progress",
     "memory.target.sun": "Suns",
     "memory.target.star": "Stars",
@@ -919,6 +922,9 @@ export const translations: Record<LocaleCode, Record<TranslationKey, string>> = 
     "ui.tourNote": "Full multi-round show",
   },
   ar: {
+    "updates.portableApplying": "جاري تحديث النسخة المحمولة…",
+    "updates.portableHint": "اللعبة هتفتح من جديد كنسخة محمولة بدون تثبيت. النسخة السابقة هتفضل محفوظة. لو اللعبة في مجلد مشترك مع ملفات تانية، النسخة الجديدة هتفتح من مجلد منفصل.",
+    "updates.portableRestart": "حدّث وأعد التشغيل",
     "gameplay.visual.mode.childhood": "صورة الطفولة",
     "game.visualguessservice.whoStarChildhood": "مين المشهور ده وهو صغير؟",
     "updates.currentVersion": "الإصدار الحالي",
@@ -941,7 +947,7 @@ export const translations: Record<LocaleCode, Record<TranslationKey, string>> = 
     "updates.later": "لاحقًا",
     "updates.close": "إغلاق",
     "updates.unsupported": "التحديث من داخل اللعبة متاح في نسخة ويندوز 64 بت.",
-    "updates.installHint": "المثبت هيقفل اللعبة ويفتحها بعد التحديث. لو بتستخدم النسخة المحمولة، هيثبت نسخة ويندوز منفصلة.",
+    "updates.installHint": "المثبت هيقفل النسخة المثبتة ويفتحها بعد التحديث.",
     "updates.progress": "تقدم التحميل",
     "memory.target.sun": "الشمس",
     "memory.target.star": "النجوم",
