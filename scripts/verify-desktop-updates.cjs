@@ -165,7 +165,7 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
     const command=actual.portableUpdateCommand(request,'C:\\Windows');
     assert.equal(command.file,'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
     const script=Buffer.from(command.args.at(-1),'base64').toString('utf16le');
-    assert(script.includes('Get-FileHash')&&script.includes('Directory]::Move')&&script.includes('WaitForExit'));
+    assert(script.includes('SHA256]::Create()') && script.includes('Archive checksum mismatch')&&script.includes('Directory]::Move')&&script.includes('WaitForExit'));
     assert(!script.includes(request.exe),'Paths must be encoded as data');
     assert.throws(()=>actual.portableUpdateCommand({...request,archive:'C:\\Temp\\setup.exe'},'C:\\Windows'));
     // Parse the real PowerShell program on Windows without running it or touching an installed game.

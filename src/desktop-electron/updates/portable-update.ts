@@ -45,7 +45,16 @@ try {
   if ((Get-Item -LiteralPath $parent.FullName).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Parent directory is a link.' }
   if (Test-Path -LiteralPath (Join-Path $root 'resources\ta7ady-installed.flag')) { throw 'Installed copy must not use the portable updater.' }
   if (Test-Path -LiteralPath (Join-Path $root 'Uninstall Ta7ady ElGeel.exe')) { throw 'Installed copy must not use the portable updater.' }
-  if ((Get-FileHash -LiteralPath $cfg.archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $cfg.sha256) { throw 'Archive checksum mismatch.' }
+  # Use the built-in .NET SHA256 implementation; no PowerShell module discovery.
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  $stream = [IO.File]::OpenRead($cfg.archive)
+  try {
+    $actualHash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant()
+  } finally {
+    $stream.Dispose()
+    $sha.Dispose()
+  }
+  if ($actualHash -ne $cfg.sha256) { throw 'Archive checksum mismatch.' }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $suffix = [Guid]::NewGuid().ToString('N').Substring(0,12)
   $stage = Join-Path $parent.FullName ('.ta7ady-stage-' + $suffix)
