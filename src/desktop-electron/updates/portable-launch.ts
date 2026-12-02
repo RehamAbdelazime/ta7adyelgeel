@@ -32,34 +32,57 @@ export async function preparePortableUpdate(request: Request, temp: string, time
       "if($hash -ne '" + digest + "'){throw 'Helper checksum mismatch.'}; " +
       "[Console]::WriteLine('Helper bootstrap started'); & ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString($bytes))) " +
       "} catch { [Console]::Error.WriteLine($_.ToString()); exit 1 }";
+    // Windows PowerShell can exit before executing a command under Node's
+    // DETACHED_PROCESS flag (nodejs/node#51018). Launch a normal PowerShell
+    // broker, then use Windows Start-Process for an independent worker.
+    const workerOut = path.join(controlDir, 'worker.stdout.log');
+    const workerErr = path.join(controlDir, 'worker.stderr.log');
+    const brokerData = Buffer.from(JSON.stringify({
+      exe: command.file, args: '-NoLogo -NoProfile -NonInteractive -EncodedCommand ' + Buffer.from(bootstrap, 'utf16le').toString('base64'),
+      stdout: workerOut, stderr: workerErr, pidFile: path.join(controlDir, 'worker.pid'),
+    }), 'utf8').toString('base64');
+    const broker = "$ErrorActionPreference='Stop'; try { " +
+      "$cfg=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('" + brokerData + "')) | ConvertFrom-Json; " +
+      "$p=Start-Process -FilePath $cfg.exe -ArgumentList $cfg.args -WindowStyle Minimized " +
+      "-RedirectStandardOutput $cfg.stdout -RedirectStandardError $cfg.stderr -PassThru -ErrorAction Stop; " +
+      "[IO.File]::WriteAllText($cfg.pidFile,[string]$p.Id); exit 0 " +
+      "} catch { [Console]::Error.WriteLine($_.ToString()); exit 1 }";
     await log.appendFile(new Date().toISOString() + ' HELPER_STARTING v' + request.version + '\n');
     child = spawn(command.file, ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
-      Buffer.from(bootstrap, 'utf16le').toString('base64')], {
-      cwd: temp, detached: true, stdio: ['ignore', log.fd, log.fd], shell: false, windowsHide: true,
+      Buffer.from(broker, 'utf16le').toString('base64')], {
+      cwd: temp, detached: false, stdio: ['ignore', log.fd, log.fd], shell: false, windowsHide: true,
     });
     child.on('error', error => { failure = error; });
-    child.on('exit', (code, signal) => { failure = new Error('Helper exited before authorization: ' + (code ?? signal)); });
+    child.on('exit', (code, signal) => {
+      if (code !== 0) failure = new Error('Helper broker exited: ' + (code ?? signal));
+    });
     const started = Date.now();
     for (;;) {
       if (failure) throw failure;
       if (await fs.readFile(path.join(controlDir, 'ready'), 'utf8').catch(() => '') === 'ready') break;
+      const pid = Number(await fs.readFile(path.join(controlDir, 'worker.pid'), 'utf8').catch(() => ''));
+      if (Number.isSafeInteger(pid) && pid > 0) {
+        try { process.kill(pid, 0); } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === 'ESRCH') throw new Error('Portable worker exited before acknowledging startup');
+        }
+      }
       if (Date.now() - started >= timeout) throw new Error('Portable helper did not acknowledge startup');
       await delay(100);
     }
     if (failure) throw failure;
     await log.appendFile(new Date().toISOString() + ' Helper acknowledged startup\n');
-    const running = child;
     return {
       commit: async () => {
         if (failure) throw failure;
         await fs.writeFile(path.join(controlDir, 'apply'), 'apply', { flag: 'wx' });
-        running.unref();
       },
-      cancel: () => { running.kill(); },
+      cancel: () => { void fs.writeFile(path.join(controlDir, 'cancel'), 'cancel').catch(() => undefined); },
     };
   } catch (error) {
     child?.kill();
-    await log.appendFile(new Date().toISOString() + ' Launch failed: ' + String(error) + '\n').catch(() => undefined);
+    await fs.writeFile(path.join(controlDir, 'cancel'), 'cancel').catch(() => undefined);
+    const output = await fs.readFile(path.join(controlDir, 'worker.stderr.log'), 'utf8').catch(() => '');
+    await log.appendFile(new Date().toISOString() + ' Launch failed: ' + String(error) + '\n' + output.slice(-4000) + '\n').catch(() => undefined);
     throw error;
   } finally { await log.close(); }
 }

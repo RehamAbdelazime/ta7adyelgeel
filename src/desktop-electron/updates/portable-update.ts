@@ -58,10 +58,12 @@ try {
     [IO.File]::WriteAllText((Join-Path $cfg.controlDir 'ready'), 'ready')
     $deadline = [DateTime]::UtcNow.AddSeconds(60)
     while (-not [IO.File]::Exists((Join-Path $cfg.controlDir 'apply'))) {
+      if ([IO.File]::Exists((Join-Path $cfg.controlDir 'cancel'))) { exit 0 }
       if ([DateTime]::UtcNow -gt $deadline) { throw 'Game did not authorize update.' }
       Start-Sleep -Milliseconds 100
     }
   }
+  if ($cfg.controlDir -and [IO.File]::Exists((Join-Path $cfg.controlDir 'cancel'))) { exit 0 }
   $step = 'WAITING_FOR_GAME_EXIT'
   Write-Diagnostic $step
   $running = Get-Process -Id ([int]$cfg.parentPid) -ErrorAction SilentlyContinue
