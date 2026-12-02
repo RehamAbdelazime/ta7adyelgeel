@@ -2,7 +2,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { UpdateProvider, UpdateNotice } from './components/settings/UpdateNotice';
-import './styles/update-notice.css';
 import { GameProvider } from './context/GameContext';
 import { TwitchConnectionProvider } from './context/TwitchConnectionContext';
 import { LocalizationProvider } from './context/LocalizationContext';
@@ -94,3 +93,5 @@ createRoot(document.getElementById('root') as HTMLElement).render(
 );
 // V90: locale-aware answer row and stage lanes; loaded after minigame styles.
 import './styles/answer-choice-rtl-v90.css';
+
+import './styles/update-notice.css';

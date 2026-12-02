@@ -32,6 +32,7 @@ export type ElGeelUpdateApi = {
   check: () => Promise<UpdateState>;
   download: () => Promise<UpdateState>;
   install: () => Promise<UpdateState>;
+  setSessionActive: (active: boolean) => void;
   onState: (listener: (state: UpdateState) => void) => () => void;
 };
 

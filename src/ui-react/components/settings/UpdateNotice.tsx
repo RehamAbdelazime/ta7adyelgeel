@@ -17,6 +17,9 @@ const UpdateContext = createContext<UpdateContextValue | null>(null);
 
 export function UpdateProvider({ children }: { children: ReactNode }) {
   const api = window.elGeel?.updates;
+  const { snapshot } = useGame();
+  const sessionActive = snapshot.tour.isTourActive;
+  useEffect(() => { api?.setSessionActive(sessionActive); }, [api, sessionActive]);
   const [state, setState] = useState<UpdateState>({ currentVersion: '', phase: 'idle' });
   const [manual, setManual] = useState(false);
   const [dismissed, setDismissed] = useState<string | undefined>();
@@ -58,7 +61,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     state, supported: Boolean(api) && state.phase !== 'unsupported', visible: manual || autoVisible || (interacted && state.phase === 'error'),
     open, dismiss,
     download: () => { setInteracted(true); setManual(true); invoke('download'); },
-    install: () => { setInteracted(true); setManual(true); invoke('install'); },
+    install: () => { if (sessionActive) return; setInteracted(true); setManual(true); invoke('install'); },
     retry: () => { setManual(true); invoke('check'); },
   };
   return <UpdateContext.Provider value={value}>{children}</UpdateContext.Provider>;

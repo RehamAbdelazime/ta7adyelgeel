@@ -28,6 +28,7 @@ const api: ElGeelDesktopApi = {
     check: () => ipcRenderer.invoke('updates:check') as Promise<UpdateState>,
     download: () => ipcRenderer.invoke('updates:download') as Promise<UpdateState>,
     install: () => ipcRenderer.invoke('updates:install') as Promise<UpdateState>,
+    setSessionActive: (active) => ipcRenderer.send('updates:sessionActive', active),
     onState: (listener) => {
       const wrapped = (_event: Electron.IpcRendererEvent, state: UpdateState) => listener(state);
       ipcRenderer.on('updates:state', wrapped);

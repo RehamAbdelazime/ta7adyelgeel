@@ -474,6 +474,11 @@ ipcMain.handle('updates:download', event => {
   assertTrustedIpcSender(event);
   return updateService.download();
 });
+ipcMain.on('updates:sessionActive', (event, active: unknown) => {
+  assertTrustedIpcSender(event);
+  if (typeof active !== 'boolean') throw new Error('Invalid session state');
+  updateService.setSessionActive(active);
+});
 ipcMain.handle('updates:install', event => {
   assertTrustedIpcSender(event);
   return updateService.install();

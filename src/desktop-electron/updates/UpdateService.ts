@@ -15,9 +15,12 @@ export class UpdateService {
   private release: ReleaseCandidate | null = null;
   private staged: { directory: string; file: string } | null = null;
   private busy = false;
+  private sessionActive = false;
   constructor(private readonly notify: (state: UpdateState) => void) {}
 
   getState(): UpdateState { return { ...this.state }; }
+
+  setSessionActive(active: boolean): void { this.sessionActive = active; }
 
   private set(phase: UpdateState['phase'], percent?: number): UpdateState {
     this.state = {
@@ -113,7 +116,7 @@ export class UpdateService {
   }
 
   async install(): Promise<UpdateState> {
-    if (this.busy || !this.release || !this.staged || this.state.phase !== 'ready') return this.getState();
+    if (this.sessionActive || this.busy || !this.release || !this.staged || this.state.phase !== 'ready') return this.getState();
     this.busy = true;
     const { file } = this.staged;
     this.set('installing');
@@ -124,6 +127,7 @@ export class UpdateService {
       const hash = createHash('sha256');
       for await (const chunk of createReadStream(file)) hash.update(chunk);
       if (hash.digest('hex') !== this.release.sha256) throw new Error('Staged installer changed');
+      if (this.sessionActive) return this.set('ready', 100);
       await new Promise<void>((resolve, reject) => {
         const child = spawn(file, [], { detached: true, stdio: 'ignore', shell: false });
         child.once('error', reject);
