@@ -344,11 +344,11 @@
     "updates.notes": "What's new",
     "updates.noNotes": "A new game version is ready to download.",
     "updates.checking": "Checking for updates…",
-    "updates.current": "You're up to date!",
+    "updates.current": "No new versions available.",
     "updates.available": "A new version is ready.",
-    "updates.download": "Update now",
+    "updates.download": "Download update",
     "updates.downloading": "Downloading update…",
-    "updates.ready": "Ready to restart.",
+    "updates.ready": "Download complete. Restart to apply.",
     "updates.install": "Install and restart",
     "updates.installing": "Opening Windows Setup…",
     "updates.error": "Update failed. Try again.",
@@ -362,7 +362,7 @@
     "game.visualguessservice.whoStarChildhood": "Who is this celebrity as a child?",
     "updates.portableApplying": "Updating…",
     "updates.portableHint": "The game will restart as a portable app, without an installer. Your previous files are kept as a backup. If the game shares a folder with other files, the new portable copy opens from its own folder.",
-    "updates.portableRestart": "Update and restart"
+    "updates.portableRestart": "Apply update & restart"
   },
   "ar": {
     "app.logo.main": "تحدي الجيل",
@@ -710,11 +710,11 @@
     "updates.notes": "الجديد في التحديث",
     "updates.noNotes": "إصدار جديد من اللعبة جاهز للتحميل.",
     "updates.checking": "جاري التحقق من التحديثات…",
-    "updates.current": "عندك أحدث إصدار!",
+    "updates.current": "مفيش إصدارات جديدة.",
     "updates.available": "إصدار جديد جاهز للتحميل.",
-    "updates.download": "حدّث الآن",
+    "updates.download": "تحميل التحديث",
     "updates.downloading": "جاري تحميل التحديث…",
-    "updates.ready": "جاهز لإعادة التشغيل.",
+    "updates.ready": "اكتمل التحميل. أعد التشغيل لتطبيق التحديث.",
     "updates.install": "ثبّت وأعد التشغيل",
     "updates.installing": "جاري تشغيل مثبت ويندوز…",
     "updates.error": "تعذر التحديث. حاول مرة أخرى.",
@@ -728,6 +728,6 @@
     "game.visualguessservice.whoStarChildhood": "مين المشهور ده وهو صغير؟",
     "updates.portableApplying": "جاري التحديث…",
     "updates.portableHint": "اللعبة هتفتح من جديد كنسخة محمولة بدون تثبيت. النسخة السابقة هتفضل محفوظة. لو اللعبة في مجلد مشترك مع ملفات تانية، النسخة الجديدة هتفتح من مجلد منفصل.",
-    "updates.portableRestart": "حدّث وأعد التشغيل"
+    "updates.portableRestart": "طبّق التحديث وأعد التشغيل"
   }
 }

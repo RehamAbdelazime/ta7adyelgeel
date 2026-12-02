@@ -33,6 +33,9 @@ export function AppSettingsButton() {
   const updates = useUpdates();
   const { tuning: audioTuning, setGlobalVolume } = useAudioTuning();
   const [isOpen, setIsOpen] = useState(false);
+  const [checkedForUpdate, setCheckedForUpdate] = useState(false);
+  const setSettingsOpen = updates.setSettingsOpen;
+  useEffect(() => { setSettingsOpen(isOpen); return () => setSettingsOpen(false); }, [isOpen, setSettingsOpen]);
   const [savedDisplaySettings, setSavedDisplaySettings] = useState<DisplaySettings>(DEFAULT_DISPLAY_SETTINGS);
   const [draftDisplaySettings, setDraftDisplaySettings] = useState<DisplaySettings>(DEFAULT_DISPLAY_SETTINGS);
   const [draftLocale, setDraftLocale] = useState<LocaleCode>(snapshot.locale);
@@ -124,6 +127,7 @@ export function AppSettingsButton() {
     setDraftMusicVolume(Math.round(audioTuning.globalVolume * 100));
     setError(null);
     setIsDisconnectConfirmOpen(false);
+    setCheckedForUpdate(false);
     setIsOpen(true);
   }, [savedDisplaySettings, snapshot.locale, isOpen, audioTuning.globalVolume]);
 
@@ -381,11 +385,28 @@ export function AppSettingsButton() {
                   <span>{t('updates.currentVersion')}</span>
                   <small className="game-update-version" dir="ltr">v{updates.state.currentVersion || '—'}</small>
                 </div>
-                <button className="game-update-check" type="button"
-                  disabled={!updates.supported || isApplying || snapshot.tour.isTourActive || hasAnyChanges}
-                  onClick={() => { closeSettings(); updates.open(); }}>
-                  {t('updates.check')}
-                </button>
+                <div className="game-update-settings-control">
+                  <button className="game-update-check" type="button"
+                    disabled={!updates.supported || isApplying || snapshot.tour.isTourActive || hasAnyChanges || ['checking','downloading','installing'].includes(updates.state.phase)}
+                    onClick={() => {
+                      setCheckedForUpdate(true);
+                      if (updates.state.phase === 'available' || updates.state.phase === 'ready') {
+                        closeSettings();
+                        updates.open();
+                      } else updates.open();
+                    }}>
+                    {t(updates.state.phase === 'available' ? 'updates.download' : updates.state.phase === 'ready'
+                      ? (updates.state.distribution === 'portable' ? 'updates.portableRestart' : 'updates.install') : 'updates.check')}
+                  </button>
+                  {checkedForUpdate && <small className="game-update-inline-status" role="status" aria-live="polite">
+                    {updates.state.phase === 'current' ? t('updates.current') :
+                      updates.state.phase === 'checking' ? t('updates.checking') :
+                      updates.state.phase === 'available' ? t('updates.available') :
+                      updates.state.phase === 'downloading' ? t('updates.downloading') :
+                      updates.state.phase === 'ready' ? t('updates.ready') :
+                      updates.state.phase === 'error' ? t('updates.error') : ''}
+                  </small>}
+                </div>
               </div>
 
               {isActiveSession ? (
