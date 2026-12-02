@@ -7,10 +7,11 @@ import { translate } from '../../localization/translations';
  * copyrighted image into its UI or silently substitutes a fake celebrity.
  */
 import rawBank from './visual-guess-questions.json';
+import rawChildhoodStars from './star-childhood-v205.json';
 import rawPosterProfiles from './poster-visual-profiles-v50.json';
 import rawMovieClues from './movie-clues.generated.json';
 import { planPosterReveal, type PosterRevealPlan } from './poster-mystery';
-import { pickStarPhotoVariant, type StarPhotoVariant } from './star-photo-rotation';
+import { pickStarPhotoVariant, type StarPhotoVariant, type StarChildhoodVariant, type StarClueVariant } from './star-photo-rotation';
 import { ChoiceVariety } from '../../questions/choice-variety';
 import { chooseQuoteWrongAnswers, choiceHistoryKey, readQuoteChoiceHistory, rememberQuoteChoice, shuffleQuoteAnswerPositions, type QuoteChoiceHistory } from './quote-choice-rotation';
 import { browserPosterStorage, emptyPosterHistory, readPosterHistory, rememberPosterPlay, type PosterHistory, type PosterHistoryStorage } from './poster-history';
@@ -24,7 +25,7 @@ import type {
 import type { MiniGameId } from '../minigame-registry';
 import { calculateExactAnswerScore } from '../scoring-policy';
 
-export type VisualGuessMode = 'scene' | 'poster' | 'eyes' | 'silhouette' | 'zoom' | 'reveal';
+export type VisualGuessMode = 'scene' | 'poster' | 'eyes' | 'childhood' | 'silhouette' | 'zoom' | 'reveal';
 export type VisualGuessGameId = Extract<MiniGameId, 'guess-movie' | 'guess-star'>;
 export type MovieClueKind = 'poster' | 'frame' | 'quote';
 export type QuoteChallengeMode = 'movie' | 'complete' | 'speaker';
@@ -64,6 +65,7 @@ type ImageItem = {
   /** One quiz identity; may own several locally labeled photos of that person. */
   personKey?: string;
   photoVariants?: StarPhotoVariant[];
+  childhoodVariants?: StarChildhoodVariant[];
   mode: VisualGuessMode;
   difficulty: QuestionDifficulty;
   category: string;
@@ -79,7 +81,7 @@ type ImageItem = {
 };
 type ActiveRound = {
   item: ImageItem; choices: VisualGuessChoice[]; correctOptionNumber: number; correctValue: string;
-  posterReveal?: PosterRevealPlan; movieClue?: MovieClue; starPhoto?: StarPhotoVariant;
+  posterReveal?: PosterRevealPlan; movieClue?: MovieClue; starPhoto?: StarClueVariant;
   quoteMode?: QuoteChallengeMode; localizedChoiceLabels?: Record<string, I18n>;
 };
 function movieCluesFor(item: ImageItem): readonly MovieClue[] {
@@ -100,18 +102,36 @@ function pickMovieClue(item: ImageItem, variant: MovieRoundVariant, priorId: str
 }
 
 const BANK = rawBank as { movies: ImageItem[]; stars: ImageItem[]; movieChoiceCatalog?: Record<string, I18n> };
+/** The legacy generated eye bank remains intact. A shared personKey merges future
+ * photo types for the same identity, preserving the original answer ID. */
+const STAR_BANK: ImageItem[] = [...BANK.stars];
+for (const childhood of rawChildhoodStars as ImageItem[]) {
+  const index = STAR_BANK.findIndex(star => star.personKey === childhood.personKey);
+  if (index < 0) STAR_BANK.push(childhood);
+  else {
+    const previous = STAR_BANK[index];
+    STAR_BANK[index] = { ...previous, childhoodVariants: [...(previous.childhoodVariants ?? []), ...(childhood.childhoodVariants ?? [])] };
+  }
+}
+function starVariants(item: ImageItem): StarClueVariant[] {
+  return [...(item.photoVariants ?? (item.asset && item.eyesAsset
+    ? [{ id: item.id, asset: item.asset, eyesAsset: item.eyesAsset }] : [])), ...(item.childhoodVariants ?? [])];
+}
+function starVariantMode(variant: StarClueVariant): 'eyes' | 'childhood' {
+  return 'childhoodAsset' in variant ? 'childhood' : 'eyes';
+}
 const MODES: Record<VisualGuessGameId, VisualGuessMode[]> = {
   'guess-movie': ['poster'],
-  'guess-star': ['eyes'],
+  'guess-star': ['eyes', 'childhood'],
 };
 const ROUND_DIFFICULTIES: QuestionDifficulty[] = ['easy', 'medium', 'hard', 'hard'];
 const ROUND_MODES: Record<VisualGuessGameId, VisualGuessMode[]> = {
   'guess-movie': ['poster', 'poster', 'poster', 'poster'],
-  'guess-star': ['eyes'],
+  'guess-star': ['eyes', 'childhood', 'eyes', 'childhood'],
 };
 
 export function getVisualGuessBank(gameId: VisualGuessGameId): readonly ImageItem[] {
-  return gameId === 'guess-movie' ? BANK.movies : BANK.stars;
+  return gameId === 'guess-movie' ? BANK.movies : STAR_BANK;
 }
 
 export class VisualGuessMiniGameService {
@@ -150,7 +170,9 @@ export class VisualGuessMiniGameService {
     // can enter Guess the Star. No Commons requests, no progress reveal.
     const bank = getVisualGuessBank(this.gameId).filter(item => this.gameId === 'guess-movie'
       ? movieCluesFor(item).length > 0
-      : Boolean(item.asset?.startsWith('Stars/Full/') && item.eyesAsset?.startsWith('Stars/Eyes/')));
+      : starVariants(item).some(variant => 'childhoodAsset' in variant
+        ? variant.asset.startsWith('Stars/Adult/') && variant.childhoodAsset.startsWith('Stars/Childhood/')
+        : variant.asset.startsWith('Stars/Full/') && variant.eyesAsset.startsWith('Stars/Eyes/')));
     if (bank.length < 4) throw new Error(`${this.gameId} needs at least four valid image entries`);
 
     // A predictable mode cadence guarantees that each variant actually gets played.
@@ -204,18 +226,15 @@ export class VisualGuessMiniGameService {
       }
       item = fairPool[Math.floor(rng() * fairPool.length)];
     } else {
-      // Stars: eyes-only at every difficulty, with local question rotation.
-      const eligible = bank.filter(q => q.mode === scheduledMode && q.difficulty === targetDifficulty);
-      const difficultyOnly = bank.filter(q => q.difficulty === targetDifficulty);
-      const selectFresh = (candidates: readonly ImageItem[]) =>
-        candidates.filter(q => !this.tourUsedIds.has(q.id) && !this.sessionUsedIds.has(q.id));
-      const selectTourFresh = (candidates: readonly ImageItem[]) =>
-        candidates.filter(q => !this.tourUsedIds.has(q.id));
-      const groups = [selectFresh(eligible), selectTourFresh(eligible),
-        selectFresh(difficultyOnly), selectTourFresh(difficultyOnly), eligible, difficultyOnly];
-      const pool = groups.find(items => items.length > 0) ?? bank;
-      const freshAcrossLaunches = this.choiceVariety.leastPlayed(pool);
-      item = freshAcrossLaunches[Math.floor(rng() * freshAcrossLaunches.length)];
+      // Identity freshness outranks format preference; both modes share history.
+      const candidates = bank.filter(q => q.difficulty === targetDifficulty);
+      const tourFresh = candidates.filter(q => !this.tourUsedIds.has(q.id));
+      const sessionFresh = tourFresh.filter(q => !this.sessionUsedIds.has(q.id));
+      const pool = sessionFresh.length ? sessionFresh : tourFresh.length ? tourFresh : candidates;
+      const fair = this.choiceVariety.leastPlayed(pool.length ? pool : bank);
+      const preferred = fair.filter(q => starVariants(q).some(v => starVariantMode(v) === scheduledMode));
+      const selected = preferred.length ? preferred : fair;
+      item = selected[Math.floor(rng() * selected.length)];
     }
     if (!item) throw new Error(`${this.gameId} has no playable media content`);
 
@@ -225,7 +244,7 @@ export class VisualGuessMiniGameService {
       ? pickMovieClue(item, chosenVariant, this.posterHistory.entries[item.id]?.lastClueId, rng) : undefined;
     const starPhoto = this.gameId === 'guess-star'
       ? pickStarPhotoVariant(item.personKey ?? item.id,
-          item.photoVariants ?? [{ id: item.id, asset: item.asset!, eyesAsset: item.eyesAsset! }],
+          starVariants(item),
           rng, this.historyStorage)
       : undefined;
     const posterReveal = movieClue?.kind === 'poster'
@@ -275,7 +294,7 @@ export class VisualGuessMiniGameService {
       // and Guess the Star: difficulty-specific candidate factories remain
       // responsible for plausible and distinct wrong answers.
       const chosen = this.choiceVariety.chooseFour<ChoiceCandidate>({
-        questionId: `${item.id}:${this.gameId === 'guess-movie' ? chosenVariant : scheduledMode}`,
+        questionId: `${item.id}:${this.gameId === 'guess-movie' ? chosenVariant : starPhoto ? starVariantMode(starPhoto) : scheduledMode}`,
         correct: { id: item.id, name: item.name },
         generateWrong: () => this.gameId === 'guess-movie'
           ? selectEgyptianMovieDistractors(item, bank, rng, posterReveal, chosenClueKind)
@@ -371,7 +390,8 @@ export class VisualGuessMiniGameService {
             : this.round?.movieClue?.kind === 'frame'
               ? (translate(locale, 'game.visualguessservice.whichMovieSceneFrom'))
               : (translate(locale, 'game.visualguessservice.whichMovie')))
-        : (translate(locale, 'game.visualguessservice.whoStar'))) : '',
+        : translate(locale, this.round?.starPhoto && starVariantMode(this.round.starPhoto) === 'childhood'
+          ? 'game.visualguessservice.whoStarChildhood' : 'game.visualguessservice.whoStar')) : '',
       instruction: translate(locale, 'game.visualguessservice.pick14'),
       acceptsAnswers: this.status === 'answering',
       officialAnswerCount: [...this.answers.values()].filter(a => a.role === 'official').length,
@@ -392,9 +412,11 @@ export class VisualGuessMiniGameService {
         sessionUsedSimilarityGroups: this.sessionUsedIds.size,
       },
       visualGuess: this.round ? {
-        mode: this.gameId === 'guess-star' ? 'eyes' : item!.mode,
-        eyesImageUrl: this.gameId === 'guess-star' && this.round.starPhoto
+        mode: this.round.starPhoto ? starVariantMode(this.round.starPhoto) : item!.mode,
+        eyesImageUrl: this.round.starPhoto && 'eyesAsset' in this.round.starPhoto
           ? `./assets/game/runtime/minigames/visual-guess/${this.round.starPhoto.eyesAsset}` : null,
+        childhoodImageUrl: this.round.starPhoto && 'childhoodAsset' in this.round.starPhoto
+          ? `./assets/game/runtime/minigames/visual-guess/${this.round.starPhoto.childhoodAsset}` : null,
         imageUrl: this.round.movieClue
           ? (this.round.movieClue.asset ? `./assets/game/runtime/minigames/visual-guess/${this.round.movieClue.asset}` : '')
           : `./assets/game/runtime/minigames/visual-guess/${this.round.starPhoto?.asset ?? item!.asset ?? `${item!.id}.jpg`}`,

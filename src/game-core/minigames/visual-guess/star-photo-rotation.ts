@@ -6,6 +6,8 @@
  */
 import type { PosterHistoryStorage } from './poster-history';
 export type StarPhotoVariant = { id: string; asset: string; eyesAsset: string };
+export type StarChildhoodVariant = { id: string; asset: string; childhoodAsset: string };
+export type StarClueVariant = StarPhotoVariant | StarChildhoodVariant;
 export const STAR_PHOTO_HISTORY_KEY = 'ta7ady:star-photo-history:v1';
 type StarPhotoHistoryEntry = { used: Record<string, number>; last?: string };
 type StarPhotoHistory = { version: 1; people: Record<string, StarPhotoHistoryEntry> };
@@ -21,20 +23,20 @@ function readHistory(storage: PosterHistoryStorage | null): StarPhotoHistory {
       if (!/^[a-z0-9-]{2,100}$/.test(person) || !entry || typeof entry !== 'object') continue;
       const safe: StarPhotoHistoryEntry = { used: {} };
       for (const [id, count] of Object.entries(entry.used ?? {}).slice(-30)) {
-        if (/^star-uploaded-\d{2,}$/.test(id) && Number.isSafeInteger(count) && count >= 0) safe.used[id] = Math.min(100000, count);
+        if (/^star-(?:uploaded|childhood)-\d{2,}$/.test(id) && Number.isSafeInteger(count) && count >= 0) safe.used[id] = Math.min(100000, count);
       }
-      if (typeof entry.last === 'string' && /^star-uploaded-\d{2,}$/.test(entry.last)) safe.last = entry.last;
+      if (typeof entry.last === 'string' && /^star-(?:uploaded|childhood)-\d{2,}$/.test(entry.last)) safe.last = entry.last;
       out.people[person] = safe;
     }
     return out;
   } catch { return fresh(); }
 }
-export function pickStarPhotoVariant(
+export function pickStarPhotoVariant<T extends StarClueVariant>(
   personKey: string,
-  variants: readonly StarPhotoVariant[],
+  variants: readonly T[],
   rng: () => number,
   storage: PosterHistoryStorage | null,
-): StarPhotoVariant {
+): T {
   if (!variants.length) throw Error(`${personKey}: star has no local image variants`);
   if (!/^[a-z0-9-]{2,100}$/.test(personKey)) throw Error(`Unsafe star personKey: ${personKey}`);
   const history = readHistory(storage);

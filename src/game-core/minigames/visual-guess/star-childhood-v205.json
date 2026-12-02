@@ -1,0 +1,194 @@
+[
+  {
+    "id": "star-childhood-01",
+    "personKey": "myriam-fares",
+    "name": {
+      "ar": "ميريام فارس",
+      "en": "Myriam Fares"
+    },
+    "mode": "childhood",
+    "difficulty": "medium",
+    "category": "singers",
+    "gender": "female",
+    "asset": "Stars/Adult/childhood-01.jpg",
+    "photoVariants": [],
+    "childhoodVariants": [
+      {
+        "id": "star-childhood-01",
+        "asset": "Stars/Adult/childhood-01.jpg",
+        "childhoodAsset": "Stars/Childhood/childhood-01.jpg"
+      }
+    ],
+    "imageUrl": "",
+    "focus": {
+      "x": 50,
+      "y": 50
+    },
+    "mediaType": "real_photo_user_supplied",
+    "mediaApproval": "user_supplied_local_rights_unverified",
+    "attribution": {
+      "source": "User supplied: labeled childhood and adult photo pairs",
+      "license": "Distribution rights not verified"
+    }
+  },
+  {
+    "id": "star-childhood-02",
+    "personKey": "ahmed-helmy",
+    "name": {
+      "ar": "أحمد حلمي",
+      "en": "Ahmed Helmy"
+    },
+    "mode": "childhood",
+    "difficulty": "easy",
+    "category": "actors",
+    "gender": "male",
+    "asset": "Stars/Adult/childhood-02.jpg",
+    "photoVariants": [],
+    "childhoodVariants": [
+      {
+        "id": "star-childhood-02",
+        "asset": "Stars/Adult/childhood-02.jpg",
+        "childhoodAsset": "Stars/Childhood/childhood-02.jpg"
+      }
+    ],
+    "imageUrl": "",
+    "focus": {
+      "x": 50,
+      "y": 50
+    },
+    "mediaType": "real_photo_user_supplied",
+    "mediaApproval": "user_supplied_local_rights_unverified",
+    "attribution": {
+      "source": "User supplied: labeled childhood and adult photo pairs",
+      "license": "Distribution rights not verified"
+    }
+  },
+  {
+    "id": "star-childhood-03",
+    "personKey": "ayten-amer",
+    "name": {
+      "ar": "أيتن عامر",
+      "en": "Ayten Amer"
+    },
+    "mode": "childhood",
+    "difficulty": "medium",
+    "category": "actors",
+    "gender": "female",
+    "asset": "Stars/Adult/childhood-03.jpg",
+    "photoVariants": [],
+    "childhoodVariants": [
+      {
+        "id": "star-childhood-03",
+        "asset": "Stars/Adult/childhood-03.jpg",
+        "childhoodAsset": "Stars/Childhood/childhood-03.jpg"
+      }
+    ],
+    "imageUrl": "",
+    "focus": {
+      "x": 50,
+      "y": 50
+    },
+    "mediaType": "real_photo_user_supplied",
+    "mediaApproval": "user_supplied_local_rights_unverified",
+    "attribution": {
+      "source": "User supplied: labeled childhood and adult photo pairs",
+      "license": "Distribution rights not verified"
+    }
+  },
+  {
+    "id": "star-childhood-04",
+    "personKey": "haifa-wehbe",
+    "name": {
+      "ar": "هيفاء وهبي",
+      "en": "Haifa Wehbe"
+    },
+    "mode": "childhood",
+    "difficulty": "hard",
+    "category": "singers",
+    "gender": "female",
+    "asset": "Stars/Adult/childhood-04.jpg",
+    "photoVariants": [],
+    "childhoodVariants": [
+      {
+        "id": "star-childhood-04",
+        "asset": "Stars/Adult/childhood-04.jpg",
+        "childhoodAsset": "Stars/Childhood/childhood-04.jpg"
+      }
+    ],
+    "imageUrl": "",
+    "focus": {
+      "x": 50,
+      "y": 50
+    },
+    "mediaType": "real_photo_user_supplied",
+    "mediaApproval": "user_supplied_local_rights_unverified",
+    "attribution": {
+      "source": "User supplied: labeled childhood and adult photo pairs",
+      "license": "Distribution rights not verified"
+    }
+  },
+  {
+    "id": "star-childhood-05",
+    "personKey": "nicole-saba",
+    "name": {
+      "ar": "نيكول سابا",
+      "en": "Nicole Saba"
+    },
+    "mode": "childhood",
+    "difficulty": "hard",
+    "category": "singers",
+    "gender": "female",
+    "asset": "Stars/Adult/childhood-05.jpg",
+    "photoVariants": [],
+    "childhoodVariants": [
+      {
+        "id": "star-childhood-05",
+        "asset": "Stars/Adult/childhood-05.jpg",
+        "childhoodAsset": "Stars/Childhood/childhood-05.jpg"
+      }
+    ],
+    "imageUrl": "",
+    "focus": {
+      "x": 50,
+      "y": 50
+    },
+    "mediaType": "real_photo_user_supplied",
+    "mediaApproval": "user_supplied_local_rights_unverified",
+    "attribution": {
+      "source": "User supplied: labeled childhood and adult photo pairs",
+      "license": "Distribution rights not verified"
+    }
+  },
+  {
+    "id": "star-childhood-06",
+    "personKey": "mahmoud-el-esseily",
+    "name": {
+      "ar": "محمود العسيلي",
+      "en": "Mahmoud El Esseily"
+    },
+    "mode": "childhood",
+    "difficulty": "easy",
+    "category": "singers",
+    "gender": "male",
+    "asset": "Stars/Adult/childhood-06.jpg",
+    "photoVariants": [],
+    "childhoodVariants": [
+      {
+        "id": "star-childhood-06",
+        "asset": "Stars/Adult/childhood-06.jpg",
+        "childhoodAsset": "Stars/Childhood/childhood-06.jpg"
+      }
+    ],
+    "imageUrl": "",
+    "focus": {
+      "x": 50,
+      "y": 50
+    },
+    "mediaType": "real_photo_user_supplied",
+    "mediaApproval": "user_supplied_local_rights_unverified",
+    "attribution": {
+      "source": "User supplied: labeled childhood and adult photo pairs",
+      "license": "Distribution rights not verified"
+    }
+  }
+]
