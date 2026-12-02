@@ -91,7 +91,7 @@ createRoot(document.getElementById('root') as HTMLElement).render(
     </GameProvider>
   </StrictMode>,
 );
+// In-app update notice styling, scoped to its own UI.
+import './styles/update-notice.css';
 // V90: locale-aware answer row and stage lanes; loaded after minigame styles.
 import './styles/answer-choice-rtl-v90.css';
-
-import './styles/update-notice.css';
