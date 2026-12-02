@@ -23,9 +23,8 @@ type PortableRequest = {
 };
 
 // All paths come from the trusted main process, not from the renderer or release notes.
-// The verified ZIP is extracted into a new sibling staging directory. Original app
-// files are kept as a backup. Unexpected content is never overwritten: if the user
-// extracted into a shared folder, launch a new sibling portable copy instead.
+// Stage on the same volume, replace application entries at the original path,
+// and retain originals in a sibling backup. Unrelated root entries stay in place.
 const SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -33,8 +32,8 @@ $root = [IO.Path]::GetFullPath([IO.Path]::GetDirectoryName($cfg.exe))
 $parent = [IO.Directory]::GetParent($root)
 $stage = $null
 $backup = $null
-$promoted = $false
-$oldMoved = $false
+$movedOld = New-Object 'System.Collections.Generic.List[string]'
+$movedNew = New-Object 'System.Collections.Generic.List[string]'
 $mayRestart = $false
 try {
   if ($null -eq $parent -or [IO.Path]::GetFileName($cfg.exe) -ne 'Ta7ady ElGeel.exe') { throw 'Unsafe application directory.' }
@@ -83,34 +82,63 @@ try {
   foreach ($forbidden in @('resources\ta7ady-installed.flag','Uninstall Ta7ady ElGeel.exe')) {
     if (Test-Path -LiteralPath (Join-Path $newRoot $forbidden)) { throw 'Archive is not a portable package.' }
   }
-  # Do not move a shared user directory or application-local user data.
-  $oldNames = @(Get-ChildItem -LiteralPath $root -Force | ForEach-Object { $_.Name })
-  $newNames = @(Get-ChildItem -LiteralPath $newRoot -Force | ForEach-Object { $_.Name })
-  $extras = @($oldNames | Where-Object { $_ -notin $newNames })
+  # Never silently launch a sibling copy: old shortcuts must still work.
+  # Only names shipped by the verified application are replaced. Preserve other
+  # root entries (documents, ZIPs, shortcuts, logs, etc.) at their exact path.
+  if (-not (Test-Path -LiteralPath (Join-Path $root 'resources\app.asar') -PathType Leaf)) { throw 'Not an extracted game directory.' }
   $dataPath = [IO.Path]::GetFullPath($cfg.userData)
-  $localData = $dataPath.Equals($root,[StringComparison]::OrdinalIgnoreCase) -or $dataPath.StartsWith($root.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)
-  if ($extras.Count -eq 0 -and -not $localData -and (Test-Path -LiteralPath (Join-Path $root 'resources\app.asar') -PathType Leaf)) {
-    $backup = $root + '.backup-' + $suffix
-    [IO.Directory]::Move($root,$backup)
-    $oldMoved = $true
-    [IO.Directory]::Move($newRoot,$root)
-    $promoted = $true
-    $destination = $root
-  } else {
-    # Shared folders keep their exact contents. No setup, registry or shortcuts.
-    $destination = Join-Path $parent.FullName ('Ta7ady-ElGeel-v' + $cfg.version + '-portable-' + $suffix)
-    [IO.Directory]::Move($newRoot,$destination)
+  $entries = @(Get-ChildItem -LiteralPath $newRoot -Force)
+  foreach ($entry in $entries) {
+    $target = Join-Path $root $entry.Name
+    if ($dataPath.Equals($target,[StringComparison]::OrdinalIgnoreCase) -or $dataPath.StartsWith($target.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'Application data overlaps a runtime entry.' }
+    if (Test-Path -LiteralPath $target) {
+      $old = Get-Item -LiteralPath $target -Force
+      if (($old.Attributes -band [IO.FileAttributes]::ReparsePoint) -or ($old.PSIsContainer -ne $entry.PSIsContainer)) { throw 'Unsafe existing runtime entry.' }
+    }
   }
-  Start-Process -FilePath (Join-Path $destination 'Ta7ady ElGeel.exe') -WorkingDirectory $destination -ErrorAction Stop
+  $backup = $root + '.backup-' + $suffix
+  [IO.Directory]::CreateDirectory($backup) | Out-Null
+  # Move each existing runtime entry rather than the entire directory, which
+  # may be held open by Explorer or contain files that belong to the user.
+  # Put the executable last, so ordinary launch cannot start a partially copied app.
+  $entries = @($entries | Sort-Object @{Expression={if ($_.Name -eq 'Ta7ady ElGeel.exe') { 1 } else { 0 }}})
+  function Move-Entry([string]$from, [string]$to) {
+    for ($attempt=0; $attempt -lt 20; $attempt++) {
+      try {
+        if ([IO.Directory]::Exists($from)) { [IO.Directory]::Move($from,$to) }
+        else { [IO.File]::Move($from,$to) }
+        return
+      } catch {
+        if ($attempt -eq 19) { throw }
+        Start-Sleep -Milliseconds 250
+      }
+    }
+  }
+  # First remove the old executable so it cannot start during the swap.
+  $oldOrder = @($entries | Sort-Object @{Expression={if ($_.Name -eq 'Ta7ady ElGeel.exe') { 0 } else { 1 }}})
+  foreach ($entry in $oldOrder) {
+    $target = Join-Path $root $entry.Name
+    if (Test-Path -LiteralPath $target) {
+      Move-Entry $target (Join-Path $backup $entry.Name)
+      $movedOld.Add($entry.Name)
+    }
+  }
+  foreach ($entry in $entries) {
+    Move-Entry $entry.FullName (Join-Path $root $entry.Name)
+    $movedNew.Add($entry.Name)
+  }
+  Start-Process -FilePath $cfg.exe -WorkingDirectory $root -ErrorAction Stop
   if ($null -ne $stage -and (Test-Path -LiteralPath $stage)) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
   Remove-Item -LiteralPath $cfg.archive -Force -ErrorAction SilentlyContinue
 } catch {
   $failure = $_.Exception.Message
   try {
-    if ($oldMoved) {
-      if ($promoted -and (Test-Path -LiteralPath $root)) { [IO.Directory]::Move($root,$root+'.failed-'+$suffix) }
-      if (-not (Test-Path -LiteralPath $root)) { [IO.Directory]::Move($backup,$root) }
+    if ($movedNew.Count -gt 0) {
+      $failed = $root + '.failed-' + $suffix
+      [IO.Directory]::CreateDirectory($failed) | Out-Null
+      foreach ($name in $movedNew) { Move-Entry (Join-Path $root $name) (Join-Path $failed $name) }
     }
+    foreach ($name in $movedOld) { Move-Entry (Join-Path $backup $name) (Join-Path $root $name) }
   } catch { $failure += ' Rollback failed; original files remain at ' + $backup }
   try {
     Add-Type -AssemblyName System.Windows.Forms
