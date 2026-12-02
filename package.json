@@ -1,7 +1,7 @@
 {
   "name": "ta7ady-elgeel",
   "productName": "Ta7ady ElGeel",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "private": true,
   "description": "Ta7ady ElGeel: bilingual Twitch party game for Windows (release candidate, final verification required).",
   "type": "module",
@@ -90,7 +90,7 @@
     "verify:quote-variety-v63": "node scripts/verify-quote-variety-v63.cjs",
     "verify:bank-variety-v64": "node scripts/verify-all-banks-variety-v64.cjs",
     "verify:food-v65": "node scripts/verify-food-origin-v65.cjs",
-    "verify:stars-v66": "node scripts/verify-local-stars-v66.mjs && npm run verify:star-variants-v67",
+    "verify:stars-v66": "node scripts/verify-local-stars-v66.mjs && npm run verify:star-variants-v67 && node scripts/verify-star-childhood-v205.cjs",
     "verify:star-variants-v67": "node scripts/verify-star-variants-v67.cjs",
     "verify:howto-v68": "node scripts/verify-howto-v68.mjs",
     "verify:howto-v69": "node scripts/verify-howto-v68.mjs && node scripts/verify-howto-layout-v69.mjs",
@@ -148,7 +148,8 @@
       "oneClick": true,
       "perMachine": false,
       "allowElevation": false,
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "include": "build/installer.nsh"
     }
   }
 }

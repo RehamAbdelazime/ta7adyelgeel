@@ -27,7 +27,7 @@ for (const gameId of Object.keys(byMode)) {
       assert(['poster', 'scene'].includes(intro.visualGuess.mode), 'movie round must use a real poster or frame-only film');
       assert(['poster', 'frame', 'quote'].includes(intro.visualGuess.movieClueKind), 'movie clue kind must be available');
     } else {
-      assert.equal(intro.visualGuess.mode, mode, `${gameId}: wrong star visual mode in round ${roundIndex+1}`);
+      assert(['eyes','childhood'].includes(intro.visualGuess.mode), `${gameId}: wrong star visual mode in round ${roundIndex+1}`);
     }
     assert(!used.has(intro.questionId), `${gameId}: duplicate visual clue before pool exhausted`);
     used.add(intro.questionId);
@@ -81,4 +81,4 @@ for (const gameId of Object.keys(byMode)) {
 }
 assert.equal(getVisualGuessBank('guess-movie').length, 102);
 assert(getVisualGuessBank('guess-star').length >= 4);
-console.log(`Visual-guess runtime PASS: ${total} rounds/flows, V57 movie formats and V66 eyes-only local star mode.`);
+console.log(`Visual-guess runtime PASS: ${total} rounds/flows, V57 movie formats and local eyes and childhood star modes.`);

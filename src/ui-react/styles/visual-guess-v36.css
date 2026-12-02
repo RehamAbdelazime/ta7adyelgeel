@@ -189,3 +189,16 @@ html body #root .gameplay-question-shell.v36-visual-shell .v66-star-eyes-canvas 
   transform: none !important;
   transition: none !important;
 }
+
+/* V2.0.5: same portrait geometry before/after answer; no cropped eyes or stretch. */
+html body #root .gameplay-question-shell.v36-visual-shell .v36-visual-frame.v205-star-childhood-frame {
+  width: min(100%, 720px); height: 100%; max-height: 100%;
+  border-radius: 20px; background: #050d1f;
+}
+html body #root .gameplay-question-shell.v36-visual-shell .v205-star-childhood-canvas {
+  width: 100%; height: 100%; min-height: 0; border-radius: 18px; background: #071127;
+}
+html body #root .gameplay-question-shell.v36-visual-shell .v205-star-childhood-canvas > img {
+  width: 100%; height: 100%; object-fit: contain !important; object-position: center !important;
+  transform: none !important; filter: none !important; transition: none !important;
+}

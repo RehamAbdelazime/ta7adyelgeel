@@ -47,6 +47,6 @@ const css = await readFile(cwd('src/ui-react/styles/visual-guess-v36.css'), 'utf
 assert(screen.includes('showingResult ? data.imageUrl : (data.eyesImageUrl'), 'Before reveal show eyes only; on scoring show FULL original');
 assert(screen.includes('v66-star-eyes-frame') && screen.includes('v66-star-full-frame'));
 assert(css.includes('v66-star-eyes-canvas') && css.includes('transition: none !important'));
-assert(service.includes("'guess-star': ['eyes']"));
+assert(service.includes("'guess-star': ['eyes', 'childhood']"));
 assert(service.includes('eyesImageUrl:') && service.includes('pickStarPhotoVariant('));
 console.log(`[V67] PASS: ${manifest.photos.length} original/eye pairs; ${named.length} labeled photo variants for ${people.size} UNIQUE people, ${pending} names pending; 0 network images; eyes static until manual reveal.${process.argv.includes('--check-dist') ? ' dist byte-checked.' : ''}`);

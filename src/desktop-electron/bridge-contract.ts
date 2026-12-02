@@ -23,6 +23,7 @@ export type UpdatePhase = 'idle' | 'checking' | 'current' | 'available' | 'downl
 export type UpdateState = {
   currentVersion: string;
   phase: UpdatePhase;
+  distribution?: 'portable' | 'setup';
   version?: string;
   notes?: string;
   percent?: number;

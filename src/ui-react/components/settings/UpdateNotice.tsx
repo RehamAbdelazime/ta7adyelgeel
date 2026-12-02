@@ -97,7 +97,7 @@ export function UpdateNotice() {
         <div className="game-update-heading">
           <div className="game-update-accent" aria-hidden="true"><i/><i/></div>
           <h2 id="game-update-title">{t(hasUpdate ? 'updates.title' : 'updates.panelTitle')}</h2>
-          <p role="status" aria-live="polite">{t(statusKey)}</p>
+          <p role="status" aria-live="polite">{t(phase === 'installing' && state.distribution === 'portable' ? 'updates.portableApplying' : statusKey)}</p>
         </div>
         <button type="button" className="game-update-close" disabled={phase === 'installing'} onClick={dismiss}
           aria-label={t('updates.close')}>×</button>
@@ -116,13 +116,13 @@ export function UpdateNotice() {
           <progress max={100} value={state.percent ?? 0} aria-label={t('updates.progress')}/>
           <b dir="ltr">{state.percent ?? 0}%</b>
         </div>}
-        {phase === 'ready' && <p className="game-update-hint">{t('updates.installHint')}</p>}
+        {phase === 'ready' && <p className="game-update-hint">{t(state.distribution === 'portable' ? 'updates.portableHint' : 'updates.installHint')}</p>}
         <footer className="game-update-actions">
           <button type="button" className="game-update-secondary" disabled={phase === 'installing'} onClick={dismiss}>
             {t(hasUpdate ? 'updates.later' : 'updates.close')}
           </button>
           {phase === 'available' && <button type="button" className="game-update-primary" onClick={download}>{t('updates.download')}</button>}
-          {phase === 'ready' && <button type="button" className="game-update-primary" onClick={install}>{t('updates.install')}</button>}
+          {phase === 'ready' && <button type="button" className="game-update-primary" onClick={install}>{t(state.distribution === 'portable' ? 'updates.portableRestart' : 'updates.install')}</button>}
           {phase === 'error' && <button type="button" className="game-update-primary" onClick={retry}>{t('updates.retry')}</button>}
           {busy && <span className="game-update-busy" aria-hidden="true"/>}
         </footer>

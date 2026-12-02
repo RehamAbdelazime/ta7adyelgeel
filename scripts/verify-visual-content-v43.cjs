@@ -56,7 +56,7 @@ for (const id of Object.keys(modeSchedule)) {
       svc.startRound(round,seed*47+100);
       const snap = svc.getSnapshot('ar');
       if(id==='guess-movie') assert(['poster','scene'].includes(snap.visualGuess.mode));
-      else assert.equal(snap.visualGuess.mode, modeSchedule[id][round-1]);
+      else assert(['eyes','childhood'].includes(snap.visualGuess.mode));
       assert.equal(snap.questionDifficulty, ['easy','medium','hard','hard'][round-1]);
       assert(!seen.has(snap.questionId)); seen.add(snap.questionId);
       assert.equal(snap.visualGuess.correctOptionNumber,null);

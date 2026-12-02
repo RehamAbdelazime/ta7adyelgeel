@@ -26,10 +26,11 @@ const MOVIE_CLUE_LABELS: Record<'frame' | 'quote', TranslationKey> = {
   frame: 'gameplay.visual.clue.frame',
   quote: 'gameplay.visual.clue.quote',
 };
-const MODE_LABELS: Record<'poster' | 'scene' | 'eyes' | 'silhouette' | 'zoom' | 'reveal', TranslationKey> = {
+const MODE_LABELS: Record<'poster' | 'scene' | 'eyes' | 'childhood' | 'silhouette' | 'zoom' | 'reveal', TranslationKey> = {
   poster: 'gameplay.visual.mode.poster',
   scene: 'gameplay.visual.mode.scene',
   eyes: 'gameplay.visual.mode.eyes',
+  childhood: 'gameplay.visual.mode.childhood',
   silhouette: 'gameplay.visual.mode.silhouette',
   zoom: 'gameplay.visual.mode.zoom',
   reveal: 'gameplay.visual.mode.reveal',
@@ -51,7 +52,7 @@ export function VisualGuessScreen({ miniGame, tourPhase }: { miniGame: MiniGameS
   const [clock, setClock] = useState(() => Date.now());
   const showingResult = tourPhase === 'scoring';
 
-  useEffect(() => { setImageError(false); setUseRemoteMedia(false); setUseBundledFallback(false); }, [data?.imageUrl, data?.eyesImageUrl, showingResult]);
+  useEffect(() => { setImageError(false); setUseRemoteMedia(false); setUseBundledFallback(false); }, [data?.imageUrl, data?.eyesImageUrl, data?.childhoodImageUrl, showingResult]);
   useEffect(() => {
     if (!data || !['reveal', 'poster'].includes(data.mode) || tourPhase !== 'answer_window_open') return undefined;
     const id = window.setInterval(() => setClock(Date.now()), 100);
@@ -85,10 +86,12 @@ export function VisualGuessScreen({ miniGame, tourPhase }: { miniGame: MiniGameS
   const isAr = snapshot.locale === 'ar';
   const movieKind = miniGame.id === 'guess-movie' ? data.movieClueKind ?? 'poster' : null;
   const isPortrait = miniGame.id === 'guess-star';
+  const isChildhood = isPortrait && data.mode === 'childhood';
   const embeddedImage = miniGame.id === 'guess-movie' && data.imageUrl
     ? fallbackMovieImage(data.imageUrl) : null;
   const displayedImageUrl = isPortrait
-    ? (showingResult ? data.imageUrl : (data.eyesImageUrl ?? ''))
+    ? (isChildhood ? (showingResult ? data.imageUrl : (data.childhoodImageUrl ?? ''))
+      : (showingResult ? data.imageUrl : (data.eyesImageUrl ?? '')))
     : useBundledFallback && embeddedImage ? embeddedImage
     : useRemoteMedia ? data.fallbackImageUrl : data.imageUrl;
   const modeKey: TranslationKey = movieKind === 'quote' && data.movieQuoteMode === 'complete'
@@ -143,9 +146,9 @@ export function VisualGuessScreen({ miniGame, tourPhase }: { miniGame: MiniGameS
     bodyClassName="v36-visual-body"
   >
     <div className={`v36-visual-stage v36-visual-stage-${data.mode} ${showingResult ? 'v36-visual-revealed' : ''}`}>
-      <div className={`v36-visual-frame ${isPoster ? 'v36-visual-frame-poster' : ''} ${isPortrait ? showingResult ? 'v66-star-full-frame' : 'v66-star-eyes-frame' : ''} ${isFrame || isMovieQuote ? 'v53-movie-wide-frame' : ''} ${isQuoteText ? 'v53-movie-text-frame' : ''}`}
+      <div className={`v36-visual-frame ${isPoster ? 'v36-visual-frame-poster' : ''} ${isPortrait ? isChildhood ? 'v205-star-childhood-frame' : showingResult ? 'v66-star-full-frame' : 'v66-star-eyes-frame' : ''} ${isFrame || isMovieQuote ? 'v53-movie-wide-frame' : ''} ${isQuoteText ? 'v53-movie-text-frame' : ''}`}
         style={isPoster && (data.posterAspectRatio ?? 0) > 1 ? { width: 'min(100%, 850px)' } : undefined}>
-        <div className={`v36-visual-canvas ${isPortrait ? showingResult ? 'v66-star-full-canvas' : 'v66-star-eyes-canvas' : ''} ${isPoster ? 'v49-poster-canvas' : ''} ${isQuoteText ? 'v53-movie-quote-canvas' : ''}`}
+        <div className={`v36-visual-canvas ${isPortrait ? isChildhood ? 'v205-star-childhood-canvas' : showingResult ? 'v66-star-full-canvas' : 'v66-star-eyes-canvas' : ''} ${isPoster ? 'v49-poster-canvas' : ''} ${isQuoteText ? 'v53-movie-quote-canvas' : ''}`}
           style={isPoster ? { '--poster-aspect': String(data.posterAspectRatio ?? 2 / 3) } as CSSProperties : undefined}>
           {isQuoteText ? <div className="v53-movie-quote" lang={isAr ? 'ar' : 'en'} dir={isAr ? 'rtl' : 'ltr'}>
             <span className="v53-movie-quote-glyph" aria-hidden="true">❝</span>

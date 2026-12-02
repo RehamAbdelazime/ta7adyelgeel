@@ -237,10 +237,12 @@ export type MiniGameSnapshot = {
   } | null;
   visualGuess?: {
     fallbackImageUrl: string;
-    mode: 'scene' | 'poster' | 'eyes' | 'silhouette' | 'zoom' | 'reveal';
+    mode: 'scene' | 'poster' | 'eyes' | 'childhood' | 'silhouette' | 'zoom' | 'reveal';
     imageUrl: string;
     /** Locally pre-cropped eyes-only image; full face remains hidden until reveal. */
     eyesImageUrl?: string | null;
+    /** Local childhood portrait, separate from the adult reveal image. */
+    childhoodImageUrl?: string | null;
     focus: { x: number; y: number };
     titleMask: { x: number; y: number; w: number; h: number } | null;
     titleMasks: { x: number; y: number; w: number; h: number }[];
