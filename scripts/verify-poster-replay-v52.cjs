@@ -88,7 +88,7 @@ for (let tour = 0; tour < 48; tour++) {
 }
 assert.equal(memory.has(POSTER_HISTORY_KEY), true);
 assert.deepEqual(Object.fromEntries(Object.entries(firstSeen).map(([k,v])=>[k,v.size])), tiers);
-assert.equal(perFilm.size, bank.movies.length, 'must expose all 88 films before repeats');
+assert.equal(perFilm.size, bank.movies.length, 'must expose all registered films before repeats');
 if (repeat > 0) assert(changedPattern > 0, 'repeat tile orders should vary');
 const history = readPosterHistory(storage);
 assert.equal(Object.keys(history.entries).length, bank.movies.length);
@@ -155,4 +155,4 @@ assert(screen.includes('getPosterRevealProgress') && !screen.includes('getSpotli
 assert(!screen.includes('v49-poster-title-secret'));
 const types=fs.readFileSync(path.join(root,'src/game-core/minigames/minigame-types.ts'),'utf8');
 assert(types.includes('posterReveal?: PosterRevealPlan | null'));
-console.log(`V52/V73 PASS: ${rounds} rounds over 48 app relaunches; 88 films; ${repeat} repeats (${changedPattern} changed tile patterns); one puzzle mode; title cells always hidden, localized answers and replay history.`);
+console.log(`V52/V73 PASS: ${rounds} rounds over 48 app relaunches; ${bank.movies.length} films; ${repeat} repeats (${changedPattern} changed tile patterns); one puzzle mode; title cells always hidden, localized answers and replay history.`);

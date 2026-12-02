@@ -4,7 +4,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const bank = JSON.parse(fs.readFileSync(path.join(root, 'src/game-core/minigames/visual-guess/visual-guess-questions.json'), 'utf8'));
-assert.equal(bank.movies.length, 88);
+assert.equal(bank.movies.length, 102);
 const posters = bank.movies.filter(item => item.asset?.startsWith('Posters/'));
 assert.equal(posters.length, 81);
 assert(bank.stars.length >= 4, 'Need at least four labeled offline star photos');
@@ -64,4 +64,4 @@ for (const id of Object.keys(modeSchedule)) {
     }
   }
 }
-console.log(`V49 user-poster media + content regression PASS: 81/81 local movie posters + 7 frame-only titles, ${bank.stars.length} offline user stars, 90 seeded tours.`);
+console.log(`V49 user-poster media + content regression PASS: 81/81 local movie posters + 21 frame-only titles, ${bank.stars.length} offline user stars, 90 seeded tours.`);

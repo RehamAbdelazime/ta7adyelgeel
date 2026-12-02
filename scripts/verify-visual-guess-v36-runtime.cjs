@@ -79,6 +79,6 @@ for (const gameId of Object.keys(byMode)) {
   } finally { store.destroy(); }
   console.log(`[PASS] ${gameId}: real GameStore intro → prepare → answers → reveal`);
 }
-assert.equal(getVisualGuessBank('guess-movie').length,88);
+assert.equal(getVisualGuessBank('guess-movie').length, 102);
 assert(getVisualGuessBank('guess-star').length >= 4);
 console.log(`Visual-guess runtime PASS: ${total} rounds/flows, V57 movie formats and V66 eyes-only local star mode.`);

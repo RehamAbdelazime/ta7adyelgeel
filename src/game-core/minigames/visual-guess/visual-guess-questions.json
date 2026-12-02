@@ -3439,6 +3439,356 @@
         "movie-el7aref"
       ],
       "audienceBasis": "Frame-only clue with editorially curated similar Egyptian titles; no poster file exists."
+    },
+    {
+      "id": "movie-motareda-8aramia",
+      "name": {
+        "ar": "مطاردة غرامية",
+        "en": "Motarada Gharameya"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "hard",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: مطاردة غرامية.webp",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-esha3et-7ob",
+        "movie-elzoga-13",
+        "movie-ana-w-howwa-w-heya",
+        "movie-saffa7-el-nesa",
+        "movie-shanabo-fe-el-masyada"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-xlarge",
+      "name": {
+        "ar": "إكس لارج",
+        "en": "X-Large"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "easy",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: اكس لارج.jfif",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "title-1000",
+        "movie-film-skafy",
+        "title-keda",
+        "movie-teer-enta",
+        "movie-3asal-eswed"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-ana-w-howwa-w-heya",
+      "name": {
+        "ar": "أنا وهو وهي",
+        "en": "Ana We Howwa We Heya"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "hard",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: _أنا_وهو_وهي.webp",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-esha3et-7ob",
+        "movie-elzoga-13",
+        "movie-meraty-moder-3am",
+        "movie-motareda-8aramia",
+        "movie-shanabo-fe-el-masyada"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-el-donya-3ala-gana7-yamama",
+      "name": {
+        "ar": "الدنيا على جناح يمامة",
+        "en": "El Donya Ala Ganah Yamama"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "medium",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: الدنيا على جناح يمامة.webp",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-4-fe-mohma-rasmeya",
+        "movie-el-kit-kat",
+        "movie-el-halfot",
+        "movie-fawzeya-el-borgwazeya",
+        "movie-el-beyda-w-el-7agar"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-3awdet-a5tar-ragel-fe-el-3alam",
+      "name": {
+        "ar": "عودة أخطر رجل في العالم",
+        "en": "Awdet Akhtar Ragel Fel Alam"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "hard",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: عودة اخطر رجل في العالم.jpg",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-shanabo-fe-el-masyada",
+        "movie-saffa7-el-nesa",
+        "movie-motareda-8aramia",
+        "movie-ana-w-howwa-w-heya",
+        "title-be7s"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-el-beyda-w-el-7agar",
+      "name": {
+        "ar": "البيضة والحجر",
+        "en": "El Beida Wel Hagar"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "medium",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: البيضا و الحجر.webp",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-el-emberator",
+        "movie-el-kit-kat",
+        "movie-el-halfot",
+        "movie-el-donya-3ala-gana7-yamama",
+        "movie-tyor-el-zalam"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-hamam-fe-amsterdam",
+      "name": {
+        "ar": "همام في أمستردام",
+        "en": "Hamam in Amsterdam"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "easy",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: همام في امستردام.webp",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "title-saeedy",
+        "title-abood",
+        "movie-3askar-fe-el-mo3skar",
+        "movie-film-skafy",
+        "movie-3asal-eswed"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-4-fe-mohma-rasmeya",
+      "name": {
+        "ar": "أربعة في مهمة رسمية",
+        "en": "Arbaa Fe Mohema Rasmeya"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "medium",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: اربعة في مهمة رسمية.jfif",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-el-donya-3ala-gana7-yamama",
+        "movie-el-beyda-w-el-7agar",
+        "movie-el-kit-kat",
+        "movie-3esabet-7amada-w-toto",
+        "movie-fawzeya-el-borgwazeya"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-shanabo-fe-el-masyada",
+      "name": {
+        "ar": "شنبو في المصيدة",
+        "en": "Shanabo Fel Masyada"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "hard",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: شنبو في المصيدة.webp",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-saffa7-el-nesa",
+        "movie-3awdet-a5tar-ragel-fe-el-3alam",
+        "movie-motareda-8aramia",
+        "movie-elzoga-13",
+        "movie-ana-w-howwa-w-heya"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-wara2et-shafra",
+      "name": {
+        "ar": "ورقة شفرة",
+        "en": "Waraket Shafra"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "easy",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: ورقة شفرا.jpg",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "title-world3",
+        "movie-samer-w-shaher-w-baher",
+        "movie-la-trago3-wala-esteslam",
+        "movie-film-skafy",
+        "title-keda"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-fawzeya-el-borgwazeya",
+      "name": {
+        "ar": "فوزية البرجوازية",
+        "en": "Fawzeya El Borgwazeya"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "hard",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: فوزية البرجوازية.webp",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-el-donya-3ala-gana7-yamama",
+        "movie-el-halfot",
+        "movie-4-fe-mohma-rasmeya",
+        "movie-el7aref",
+        "movie-sh3ban-t7t-el-sefr"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-saffa7-el-nesa",
+      "name": {
+        "ar": "سفاح النساء",
+        "en": "Saffah El Nesa"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "hard",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: سفاح النساء.jfif",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-shanabo-fe-el-masyada",
+        "movie-3awdet-a5tar-ragel-fe-el-3alam",
+        "movie-motareda-8aramia",
+        "movie-ana-w-howwa-w-heya",
+        "movie-elzoga-13"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-law-kont-8any",
+      "name": {
+        "ar": "لو كنت غني",
+        "en": "Law Kont Ghani"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "hard",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: لو كنت غني.webp",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "title-ghazal",
+        "movie-elzoga-13",
+        "movie-esha3et-7ob",
+        "movie-ana-w-howwa-w-heya",
+        "movie-shanabo-fe-el-masyada"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
+    },
+    {
+      "id": "movie-elly-bali-balak",
+      "name": {
+        "ar": "اللي بالي بالك",
+        "en": "Elli Bali Balak"
+      },
+      "asset": "",
+      "imageUrl": "",
+      "mode": "scene",
+      "difficulty": "easy",
+      "category": "egyptian-cinema",
+      "mediaApproval": "user_supplied_local_rights_unverified",
+      "attribution": {
+        "source": "User-supplied frames, 2026-12-02: الي بالي بالك.webp",
+        "license": "User-supplied for project; distribution rights not verified"
+      },
+      "distractorIds": [
+        "movie-el-lemby",
+        "title-okal",
+        "title-boha",
+        "movie-katkot",
+        "movie-3askar-fe-el-mo3skar"
+      ],
+      "audienceBasis": "Frame-only clue; editorially curated era/genre/title peers; difficulty not audience-tested."
     }
   ],
   "stars": [
