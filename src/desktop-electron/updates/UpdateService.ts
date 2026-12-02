@@ -34,10 +34,36 @@ export class UpdateService {
     return this.getState();
   }
 
+  private async verifyFile(file: string, release: ReleaseCandidate): Promise<boolean> {
+    try {
+      const stat = await fs.lstat(file);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size !== release.size) return false;
+      const hash = createHash('sha256');
+      for await (const chunk of createReadStream(file)) hash.update(chunk);
+      return hash.digest('hex') === release.sha256;
+    } catch { return false; }
+  }
+
+  /** Reuse an already verified download if the player closed before applying it.
+   * Old v2.0.5/v2.0.6 temp folders are compatible. Never trust a cached file name alone. */
+  private async findStaged(release: ReleaseCandidate): Promise<{ directory: string; file: string } | null> {
+    const temp = app.getPath('temp');
+    const entries = await fs.readdir(temp, { withFileTypes: true }).catch(() => []);
+    for (const entry of entries.filter(e => e.isDirectory() && /^ta7ady-update-[a-zA-Z0-9]+$/.test(e.name)).slice(-100)) {
+      const directory = path.join(temp, entry.name);
+      const file = path.join(directory, release.name);
+      if (await this.verifyFile(file, release)) return { directory, file };
+    }
+    return null;
+  }
+
   private async clearStaged(): Promise<void> {
     const old = this.staged;
     this.staged = null;
-    if (old) await fs.rm(old.directory, { recursive: true, force: true }).catch(() => undefined);
+    if (old) {
+      await fs.unlink(old.file).catch(() => undefined);
+      await fs.rmdir(old.directory).catch(() => undefined);
+    }
   }
 
   async check(): Promise<UpdateState> {
@@ -54,6 +80,10 @@ export class UpdateService {
       if (!response.ok) throw new Error('Release check failed: ' + response.status);
       this.distribution = await detectDistribution(app.getPath('exe'));
       this.release = parseRelease(await response.json(), app.getVersion(), this.distribution);
+      if (this.release) {
+        this.staged = await this.findStaged(this.release);
+        if (this.staged) return this.set('ready', 100);
+      }
       return this.set(this.release ? 'available' : 'current');
     } catch (error) {
       console.warn('[updates] check failed', error);
@@ -124,12 +154,8 @@ export class UpdateService {
     const { file } = this.staged;
     this.set('installing');
     try {
-      // Recheck the staged installer immediately before explicitly requested execution.
-      const stat = await fs.stat(file);
-      if (!stat.isFile() || stat.size !== this.release.size) throw new Error('Staged installer changed');
-      const hash = createHash('sha256');
-      for await (const chunk of createReadStream(file)) hash.update(chunk);
-      if (hash.digest('hex') !== this.release.sha256) throw new Error('Staged installer changed');
+      // Recheck the staged package immediately before applying it.
+      if (!await this.verifyFile(file, this.release)) throw new Error('Staged update changed');
       if (this.sessionActive) return this.set('ready', 100);
       const command = this.release.distribution === 'portable'
         ? portableUpdateCommand({ exe: app.getPath('exe'), archive: file, sha256: this.release.sha256,
@@ -141,7 +167,7 @@ export class UpdateService {
         child.once('spawn', () => { child.unref(); resolve(); });
       });
       // The chosen distribution never changes. The portable helper waits for exit,
-      // validates/extracts the ZIP, swaps a dedicated folder and restarts without Setup.
+      // validates/extracts the ZIP, replaces runtime files at the same path and restarts.
       // Never install on ordinary app exit or without the explicit button.
       app.quit();
       return this.getState();

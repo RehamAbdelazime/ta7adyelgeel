@@ -8,6 +8,7 @@ type UpdateContextValue = {
   supported: boolean;
   visible: boolean;
   open: () => void;
+  setSettingsOpen: (open: boolean) => void;
   dismiss: () => void;
   download: () => void;
   install: () => void;
@@ -22,6 +23,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   useEffect(() => { api?.setSessionActive(sessionActive); }, [api, sessionActive]);
   const [state, setState] = useState<UpdateState>({ currentVersion: '', phase: 'idle' });
   const [manual, setManual] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [dismissed, setDismissed] = useState<string | undefined>();
   const [interacted, setInteracted] = useState(false);
   const checked = useRef(false);
@@ -46,7 +48,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     void api[action]().catch(() => setState(s => ({ ...s, phase: 'error' })));
   };
   const open = () => {
-    setManual(true);
+    setManual(!settingsOpen || state.phase === 'available' || state.phase === 'ready');
     setDismissed(undefined);
     if (!['available', 'downloading', 'ready', 'installing', 'checking'].includes(state.phase)) invoke('check');
   };
@@ -58,8 +60,9 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
   const autoVisible = Boolean(state.version && state.version !== dismissed &&
     ['available', 'downloading', 'ready', 'installing'].includes(state.phase));
   const value: UpdateContextValue = {
-    state, supported: Boolean(api) && state.phase !== 'unsupported', visible: manual || autoVisible || (interacted && state.phase === 'error'),
-    open, dismiss,
+    state, supported: Boolean(api) && state.phase !== 'unsupported',
+    visible: !settingsOpen && (autoVisible || ((manual || interacted) && state.phase === 'error') || (manual && ['available', 'downloading', 'ready', 'installing'].includes(state.phase))),
+    open, dismiss, setSettingsOpen,
     download: () => { setInteracted(true); setManual(true); invoke('download'); },
     install: () => { if (sessionActive) return; setInteracted(true); setManual(true); invoke('install'); },
     retry: () => { setManual(true); invoke('check'); },

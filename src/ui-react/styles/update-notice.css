@@ -40,3 +40,6 @@ html body .game-update-notice button:focus-visible, html body .settings-modal.ca
 @keyframes game-update-spin { to { transform:rotate(360deg); } }
 @media (max-width:650px) { html body .game-update-notice { inset-inline-end:16px; inset-block-start:16px; max-height:calc(100dvh - 32px); } }
 @media (prefers-reduced-motion:reduce) { .game-update-busy { animation:none; } }
+
+.game-update-settings-control { display:flex; flex-direction:column; align-items:flex-end; gap:5px; min-width:0; }
+.game-update-inline-status { color:#b4e5ec; font-size:12px; text-align:end; max-width:230px; line-height:1.4; }
