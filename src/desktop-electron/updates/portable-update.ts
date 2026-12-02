@@ -149,10 +149,14 @@ try {
     [IO.Directory]::CreateDirectory($cfg.userData) | Out-Null
     [IO.File]::AppendAllText((Join-Path $cfg.userData 'portable-update.log'), ([DateTime]::UtcNow.ToString('o') + ' ' + $failure + [Environment]::NewLine))
   } catch {}
-  try {
-    Add-Type -AssemblyName System.Windows.Forms
-    [Windows.Forms.MessageBox]::Show('Portable update failed. '+$failure,'Ta7ady ElGeel') | Out-Null
-  } catch {}
+  # Do not leave a blocking dialog in a detached helper or headless test.
+  [Console]::Error.WriteLine('Portable update failed: ' + $failure)
+  if ([Environment]::UserInteractive -and $env:TA7ADY_UPDATE_TEST -ne '1') {
+    try {
+      $shell = New-Object -ComObject WScript.Shell
+      $shell.Popup('Portable update failed. '+$failure,8,'Ta7ady ElGeel',16) | Out-Null
+    } catch {}
+  }
   if ($mayRestart -and $rollbackOk -and (Test-Path -LiteralPath $cfg.exe -PathType Leaf)) {
     Start-Process -FilePath $cfg.exe -WorkingDirectory $root -ErrorAction SilentlyContinue
   }

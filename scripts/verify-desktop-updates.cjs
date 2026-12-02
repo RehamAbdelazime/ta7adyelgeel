@@ -196,13 +196,14 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
         {encoding:'utf8',timeout:30000,env:{...process.env,TA7ADY_FIXTURE_PAYLOAD:payload,TA7ADY_FIXTURE_ZIP:portableZip}});
       assert.equal(archived.status,0,archived.stderr||String(archived.error||''));
       // Wait for a disposable subprocess to exit, just like a real Electron shutdown.
-      const exited=childProcess.spawnSync(path.join(process.env.SystemRoot,'System32','whoami.exe'),[],{encoding:'utf8'});
-      assert.equal(exited.status,0);
+      const exiting=childProcess.spawn(command.file,['-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 2'],{stdio:'ignore',windowsHide:true});
+      assert(Number.isSafeInteger(exiting.pid) && exiting.pid > 0);
       const upgrade=actual.portableUpdateCommand({exe:fixtureExe,archive:portableZip,
         sha256:createHash('sha256').update(await fsp.readFile(portableZip)).digest('hex'),
-        version:'2.0.7',userData:data,parentPid:exited.pid},process.env.SystemRoot);
-      const applied=childProcess.spawnSync(upgrade.file,upgrade.args,{encoding:'utf8',timeout:45000,windowsHide:true});
-      assert.equal(applied.status,0,applied.stderr||String(applied.error||''));
+        version:'2.0.7',userData:data,parentPid:exiting.pid},process.env.SystemRoot);
+      const applied=childProcess.spawnSync(upgrade.file,upgrade.args,{encoding:'utf8',timeout:120000,windowsHide:true,env:{...process.env,TA7ADY_UPDATE_TEST:'1'}});
+      const helperLog=await fsp.readFile(path.join(data,'portable-update.log'),'utf8').catch(()=>'(no helper log)');
+      assert.equal(applied.status,0,[String(applied.error||''),applied.stdout,applied.stderr,helperLog].join('\n'));
       assert.equal(await fsp.readFile(path.join(fixture,'resources','app.asar'),'utf8'),'NEW');
       assert.equal(await fsp.readFile(path.join(fixture,'my-notes.txt'),'utf8'),'do not touch');
       assert.equal(await fsp.readFile(path.join(fixture,'my-files','saved.txt'),'utf8'),'keep');
