@@ -22,6 +22,7 @@ export type ElGeelTwitchApi = {
 export type UpdatePhase = 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'error' | 'unsupported';
 export type UpdateState = {
   currentVersion: string;
+  appliedVersion?: string;
   phase: UpdatePhase;
   distribution?: 'portable' | 'setup';
   version?: string;

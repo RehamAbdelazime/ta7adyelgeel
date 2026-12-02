@@ -361,6 +361,7 @@ if (process.platform === 'win32') app.setAppUserModelId('com.ta7ady.elgeel');
 app.whenReady().then(async () => {
   configureSessionSecurity();
   await ensureStorageDirectory();
+  await updateService.initialize();
   await createMainWindow();
 
   app.on('activate', async () => {

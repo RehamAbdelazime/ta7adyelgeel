@@ -18,3 +18,8 @@ assert(settings.includes("updates.state.phase === 'current' ? t('updates.current
 assert(ui.includes('visible: !settingsOpen'));
 assert(!ui.includes('visible: manual ||'));
 console.log('Compact update notice PASS: only one status, versions, progress and actions; bilingual direction and portable behavior retained.');
+
+assert(ui.includes('state.appliedVersion !== state.currentVersion'));
+assert(ui.includes('setAppliedToastVersion(undefined), 5000'));
+assert(ui.includes("t('updates.applied')"));
+assert(css.includes('.game-update-success'));

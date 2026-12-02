@@ -93,6 +93,7 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
   };
   const { UpdateService } = load('src/desktop-electron/updates/UpdateService.ts', {
     electron: { app: mockApp }, 'node:child_process': { spawn: mockSpawn }, './update-release.js': pure,
+    './update-receipt.js': load('src/desktop-electron/updates/update-receipt.ts'),
     './portable-update.js': { detectDistribution: async () => edition, portableUpdateCommand: request => { portableRequest=request; return {file:'portable-helper',args:['safe-command']}; } },
   }, { fetch: fakeFetch, process: { platform: 'win32', arch: 'x64', pid: 12345 } });
   const states = [];
@@ -150,6 +151,23 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
     assert.equal(portableRequest.sha256,digest);
     assert.equal(portableRequest.parentPid,12345);
     assert.equal(quits,2);
+    const { claimAppliedPortableUpdate }=load('src/desktop-electron/updates/update-receipt.ts');
+    const receiptDir=path.join(temp,'receipt-test');
+    await fsp.mkdir(receiptDir);
+    const receiptExe="C:\\Games\\Ta7ady\\Ta7ady ElGeel.exe";
+    const receiptLog=path.join(receiptDir,'portable-update.log');
+    const now=Date.parse('2026-12-02T20:00:00Z');
+    const line='2026-12-02T19:59:59.0000000Z Applied v2.0.8 at C:\\Games\\Ta7ady';
+    assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.8',now),undefined);
+    await fsp.writeFile(receiptLog,line+'\n');
+    assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.7',now),undefined);
+    assert.equal(await claimAppliedPortableUpdate(receiptDir,"C:\\Other\\Ta7ady ElGeel.exe",'2.0.8',now),undefined);
+    assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.8',now+48*3600000),undefined);
+    await fsp.writeFile(receiptLog,line+'\n2026-12-02T20:00:00Z Update failed\n');
+    assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.8',now),undefined);
+    await fsp.writeFile(receiptLog,'\uFEFF'+line+'\r\n');
+    assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.8',now),'2.0.8');
+    assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.8',now),undefined);
     const actual=load('src/desktop-electron/updates/portable-update.ts');
     const sampleDir=path.join(temp,'edition-test');
     await fsp.mkdir(path.join(sampleDir,'resources'),{recursive:true});
@@ -213,6 +231,8 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
       assert.equal(backups.length,1);
       assert.equal(await fsp.readFile(path.join(temp,backups[0],'resources','app.asar'),'utf8'),'OLD');
       assert.match(await fsp.readFile(path.join(data,'portable-update.log'),'utf8'),/Applied v2\.0\.7/);
+      assert.equal(await claimAppliedPortableUpdate(data,fixtureExe,'2.0.7'),'2.0.7',JSON.stringify({helperLog,fixtureExe,realFixture:await fsp.realpath(fixture),now:new Date().toISOString()}));
+      assert.equal(await claimAppliedPortableUpdate(data,fixtureExe,'2.0.7'),undefined);
       console.log('Windows integration PASS: actual ZIP extracted and applied at original path; backup and user files preserved.');
 
     }

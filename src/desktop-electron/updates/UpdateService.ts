@@ -7,6 +7,7 @@ import path from 'node:path';
 import type { UpdateState } from '../bridge-contract.js';
 import { allowedDownloadUrl, parseRelease, RELEASE_API, type ReleaseCandidate, type UpdateDistribution } from './update-release.js';
 import { detectDistribution, portableUpdateCommand } from './portable-update.js';
+import { claimAppliedPortableUpdate } from './update-receipt.js';
 
 const CHECK_TIMEOUT = 15_000;
 const DOWNLOAD_TIMEOUT = 45 * 60_000;
@@ -20,6 +21,31 @@ export class UpdateService {
   private sessionActive = false;
   constructor(private readonly notify: (state: UpdateState) => void) {}
 
+  async initialize(): Promise<void> {
+    if (!app.isPackaged || process.platform !== 'win32') return;
+    try {
+      if (await detectDistribution(app.getPath('exe')) !== 'portable') return;
+      const claim = () => claimAppliedPortableUpdate(app.getPath('userData'), app.getPath('exe'), app.getVersion());
+      const appliedVersion = await claim();
+      if (appliedVersion) this.state = { ...this.state, appliedVersion };
+      else {
+        // v2.0.7 writes its receipt immediately after launching this process.
+        // Retry briefly without delaying startup or requiring a second launch.
+        void (async () => {
+          for (let attempt = 0; attempt < 6; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 250));
+            const version = await claim();
+            if (version) {
+              this.state = { ...this.state, appliedVersion: version };
+              this.notify(this.getState());
+              break;
+            }
+          }
+        })().catch(() => undefined);
+      }
+    } catch { /* A missing receipt must never prevent the game from starting. */ }
+  }
+
   getState(): UpdateState { return { ...this.state }; }
 
   setSessionActive(active: boolean): void { this.sessionActive = active; }
@@ -27,6 +53,7 @@ export class UpdateService {
   private set(phase: UpdateState['phase'], percent?: number): UpdateState {
     this.state = {
       currentVersion: app.getVersion(), phase, distribution: this.distribution,
+      ...(this.state.appliedVersion ? { appliedVersion: this.state.appliedVersion } : {}),
       ...(this.release ? { version: this.release.version, notes: this.release.notes } : {}),
       ...(percent === undefined ? {} : { percent }),
     };
