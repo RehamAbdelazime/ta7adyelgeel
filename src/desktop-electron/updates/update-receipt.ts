@@ -18,12 +18,13 @@ export async function claimAppliedPortableUpdate(userData: string, exe: string, 
       const { bytesRead } = await log.read(buffer, 0, buffer.length, Math.max(0, size - LOG_LIMIT));
       content = buffer.subarray(0, bytesRead).toString('utf8');
     } finally { await log.close(); }
-    const root = path.win32.normalize(path.win32.dirname(exe)).toLowerCase();
-    const line = content.split(/\r?\n/).filter(Boolean).at(-1);
+    const canonical = async (directory: string) => path.win32.normalize(await fs.realpath(directory).catch(() => directory)).toLowerCase();
+    const root = await canonical(path.win32.dirname(exe));
+    const line = content.replace(/^\uFEFF/, '').split(/\r?\n/).map(s => s.trim()).filter(Boolean).at(-1);
     if (!line) return;
     const match = /^(\S+) Applied v(\d+\.\d+\.\d+) at (.+)$/.exec(line);
-    if (!match || match[2] !== version || path.win32.normalize(match[3]).toLowerCase() !== root) return;
-    const timestamp = Date.parse(match[1]);
+    if (!match || match[2] !== version || await canonical(match[3]) !== root) return;
+    const timestamp = Date.parse(match[1].replace(/\.(\d{3})\d+(?=Z$)/, '.$1'));
     if (!Number.isFinite(timestamp) || timestamp > now + 60_000 || now - timestamp > MAX_AGE) return;
     // The helper wrote its success log after launching the replacement executable.
     // Exclusive creation prevents a second notification on later launches.

@@ -25,8 +25,24 @@ export class UpdateService {
     if (!app.isPackaged || process.platform !== 'win32') return;
     try {
       if (await detectDistribution(app.getPath('exe')) !== 'portable') return;
-      const appliedVersion = await claimAppliedPortableUpdate(app.getPath('userData'), app.getPath('exe'), app.getVersion());
+      const claim = () => claimAppliedPortableUpdate(app.getPath('userData'), app.getPath('exe'), app.getVersion());
+      const appliedVersion = await claim();
       if (appliedVersion) this.state = { ...this.state, appliedVersion };
+      else {
+        // v2.0.7 writes its receipt immediately after launching this process.
+        // Retry briefly without delaying startup or requiring a second launch.
+        void (async () => {
+          for (let attempt = 0; attempt < 6; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 250));
+            const version = await claim();
+            if (version) {
+              this.state = { ...this.state, appliedVersion: version };
+              this.notify(this.getState());
+              break;
+            }
+          }
+        })().catch(() => undefined);
+      }
     } catch { /* A missing receipt must never prevent the game from starting. */ }
   }
 

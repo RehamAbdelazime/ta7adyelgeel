@@ -165,7 +165,7 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
     assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.8',now+48*3600000),undefined);
     await fsp.writeFile(receiptLog,line+'\n2026-12-02T20:00:00Z Update failed\n');
     assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.8',now),undefined);
-    await fsp.writeFile(receiptLog,line+'\n');
+    await fsp.writeFile(receiptLog,'\uFEFF'+line+'\r\n');
     assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.8',now),'2.0.8');
     assert.equal(await claimAppliedPortableUpdate(receiptDir,receiptExe,'2.0.8',now),undefined);
     const actual=load('src/desktop-electron/updates/portable-update.ts');
@@ -231,7 +231,7 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
       assert.equal(backups.length,1);
       assert.equal(await fsp.readFile(path.join(temp,backups[0],'resources','app.asar'),'utf8'),'OLD');
       assert.match(await fsp.readFile(path.join(data,'portable-update.log'),'utf8'),/Applied v2\.0\.7/);
-      assert.equal(await claimAppliedPortableUpdate(data,fixtureExe,'2.0.7'),'2.0.7');
+      assert.equal(await claimAppliedPortableUpdate(data,fixtureExe,'2.0.7'),'2.0.7',JSON.stringify({helperLog,fixtureExe,realFixture:await fsp.realpath(fixture),now:new Date().toISOString()}));
       assert.equal(await claimAppliedPortableUpdate(data,fixtureExe,'2.0.7'),undefined);
       console.log('Windows integration PASS: actual ZIP extracted and applied at original path; backup and user files preserved.');
 
