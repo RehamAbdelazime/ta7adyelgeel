@@ -38,13 +38,13 @@ $oldMoved = $false
 $mayRestart = $false
 try {
   if ($null -eq $parent -or [IO.Path]::GetFileName($cfg.exe) -ne 'Ta7ady ElGeel.exe') { throw 'Unsafe application directory.' }
+  $running = Get-Process -Id ([int]$cfg.parentPid) -ErrorAction SilentlyContinue
+  if ($null -ne $running) { if (-not $running.WaitForExit(90000)) { throw 'Game did not exit.' } }
+  $mayRestart = $true
   if ((Get-Item -LiteralPath $root).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Application directory is a link.' }
   if ((Get-Item -LiteralPath $parent.FullName).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Parent directory is a link.' }
   if (Test-Path -LiteralPath (Join-Path $root 'resources\ta7ady-installed.flag')) { throw 'Installed copy must not use the portable updater.' }
   if (Test-Path -LiteralPath (Join-Path $root 'Uninstall Ta7ady ElGeel.exe')) { throw 'Installed copy must not use the portable updater.' }
-  $running = Get-Process -Id ([int]$cfg.parentPid) -ErrorAction SilentlyContinue
-  if ($null -ne $running) { if (-not $running.WaitForExit(90000)) { throw 'Game did not exit.' } }
-  $mayRestart = $true
   if ((Get-FileHash -LiteralPath $cfg.archive -Algorithm SHA256).Hash.ToLowerInvariant() -ne $cfg.sha256) { throw 'Archive checksum mismatch.' }
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $suffix = [Guid]::NewGuid().ToString('N').Substring(0,12)
@@ -54,11 +54,14 @@ try {
   $zip = [IO.Compression.ZipFile]::OpenRead($cfg.archive)
   try {
     $total = [int64]0
-    $names = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    $names = New-Object -TypeName 'System.Collections.Generic.HashSet[string]' -ArgumentList ([StringComparer]::OrdinalIgnoreCase)
     if ($zip.Entries.Count -gt 20000) { throw 'Too many archive entries.' }
     foreach ($entry in $zip.Entries) {
       $name = $entry.FullName.Replace('\','/')
       if ($name.StartsWith('/') -or $name.Contains(':') -or $name -match '(^|/)\.\.?(/|$)' -or $name -match '[<>|?*"]') { throw 'Unsafe archive path.' }
+      foreach ($segment in $name.TrimEnd('/').Split('/')) {
+        if ([string]::IsNullOrEmpty($segment) -or $segment.EndsWith('.') -or $segment.EndsWith(' ') -or $segment -match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)' -or $segment -match '[\x00-\x1f]') { throw 'Invalid Windows archive filename.' }
+      }
       $target = [IO.Path]::GetFullPath((Join-Path $stage $name))
       if (-not $target.StartsWith($stagePrefix,[StringComparison]::OrdinalIgnoreCase)) { throw 'Archive path escapes staging folder.' }
       if (-not $names.Add($target.TrimEnd('\'))) { throw 'Duplicate archive path.' }

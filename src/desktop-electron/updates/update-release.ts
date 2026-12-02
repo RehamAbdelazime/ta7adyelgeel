@@ -30,6 +30,7 @@ export function isNewerVersion(next: string, current: string): boolean {
 }
 
 export function parseRelease(value: unknown, current: string, distribution: UpdateDistribution): ReleaseCandidate | null {
+  if (distribution !== 'portable' && distribution !== 'setup') throw new Error('Unknown update distribution');
   if (!value || typeof value !== 'object') throw new Error('Invalid release metadata');
   const release = value as Record<string, unknown>;
   if (release.draft !== false || release.prerelease !== false || typeof release.tag_name !== 'string') throw new Error('Invalid stable release');

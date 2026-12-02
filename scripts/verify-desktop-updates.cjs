@@ -20,7 +20,7 @@ function load(name, overrides = {}, globals = {}) {
   const exports = {};
   vm.runInNewContext(source, {
     exports, require: id => Object.hasOwn(overrides, id) ? overrides[id] : require(id),
-    URL, AbortSignal, console: { warn() {} }, ...globals,
+    URL, AbortSignal, Buffer, process, console: { warn() {} }, ...globals,
   }, { filename: name });
   return exports;
 }
@@ -31,25 +31,32 @@ bytes.write('MZ');
 const digest = createHash('sha256').update(bytes).digest('hex');
 const releaseName = 'Ta7ady-ElGeel-v2.0.5-win-x64-setup.exe';
 const url = 'https://github.com/RehamAbdelazime/ta7adyelgeel/releases/download/v2.0.5/' + releaseName;
+const zipName = 'Ta7ady-ElGeel-v2.0.5-win-x64-portable.zip';
+const zipUrl = 'https://github.com/RehamAbdelazime/ta7adyelgeel/releases/download/v2.0.5/' + zipName;
 const release = () => ({ tag_name: 'v2.0.5', draft: false, prerelease: false, body: 'New features',
   assets: [{ name: releaseName, browser_download_url: url, state: 'uploaded', size: bytes.length, digest: 'sha256:' + digest }] });
+const both = () => { const r = release(); r.assets.push({name:zipName,browser_download_url:zipUrl,state:'uploaded',size:bytes.length,digest:'sha256:'+digest}); return r; };
+assert.equal(parseRelease(both(),'2.0.4','portable').name,zipName);
+assert.equal(parseRelease(both(),'2.0.4','setup').name,releaseName);
+assert.throws(()=>parseRelease(release(),'2.0.4','portable'),'Never substitute Setup for missing ZIP');
+assert.throws(()=>parseRelease(both(),'2.0.4',undefined));
 
 assert(isNewerVersion('2.0.10', '2.0.9'));
 assert(!isNewerVersion('2.0.4', '2.0.4'));
 assert(!isNewerVersion('2.0.3', '2.0.4'));
 assert(!isNewerVersion('2.0.5-beta', '2.0.4'));
-assert.equal(parseRelease(release(), '2.0.4').version, '2.0.5');
-assert.equal(parseRelease(release(), '2.0.5'), null);
-assert.throws(() => parseRelease({ ...release(), draft: true }, '2.0.4'));
-assert.throws(() => parseRelease({ ...release(), prerelease: true }, '2.0.4'));
-assert.throws(() => parseRelease({ ...release(), assets: [] }, '2.0.4'));
+assert.equal(parseRelease(release(), '2.0.4', 'setup').version, '2.0.5');
+assert.equal(parseRelease(release(), '2.0.5', 'setup'), null);
+assert.throws(() => parseRelease({ ...release(), draft: true }, '2.0.4', 'setup'));
+assert.throws(() => parseRelease({ ...release(), prerelease: true }, '2.0.4', 'setup'));
+assert.throws(() => parseRelease({ ...release(), assets: [] }, '2.0.4', 'setup'));
 for (const bad of [
   { browser_download_url: 'https://example.com/setup.exe' }, { digest: '' },
   { size: 1024 * 1024 * 1024 + 1 }, { size: -1 }, { state: 'new' },
   { name: '../setup.exe' },
 ]) {
   const r = release(); Object.assign(r.assets[0], bad);
-  assert.throws(() => parseRelease(r, '2.0.4'));
+  assert.throws(() => parseRelease(r, '2.0.4', 'setup'));
 }
 assert(allowedDownloadUrl(url));
 assert(allowedDownloadUrl('https://release-assets.githubusercontent.com/file'));
@@ -61,18 +68,23 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
 (async () => {
   const temp = await fsp.mkdtemp(path.join(os.tmpdir(), 'ta7ady-update-test-'));
   let launches = 0, quits = 0, mockBytes = bytes, metadata = release(), failNetwork = false, badRedirect = false;
-  const mockApp = { getVersion: () => '2.0.4', isPackaged: true, getPath: () => temp, quit: () => { quits++; } };
+  let edition = 'setup', portableLaunches = 0, portableRequest = null;
+  const mockApp = { getVersion: () => '2.0.4', isPackaged: true, getPath: key => key === 'exe' ? path.join(temp,'Ta7ady ElGeel.exe') : temp, quit: () => { quits++; } };
   const fakeFetch = async address => {
     if (failNetwork) throw new Error('offline');
     if (address === pure.RELEASE_API) return new Response(JSON.stringify(metadata), { status: 200 });
-    if (address === url) return new Response(null, { status: 302, headers: { location: badRedirect ? 'https://evil.example/file' : 'https://release-assets.githubusercontent.com/file' } });
+    if (address === url || address === zipUrl) return new Response(null, { status: 302, headers: { location: badRedirect ? 'https://evil.example/file' : 'https://release-assets.githubusercontent.com/file' } });
     assert.equal(address, 'https://release-assets.githubusercontent.com/file');
     return new Response(mockBytes, { status: 200 });
   };
   const mockSpawn = (file, args, options) => {
-    assert(file.startsWith(temp + path.sep));
-    assert.equal(path.basename(file), releaseName);
-    assert.equal(args.length, 0);
+    if (edition === 'portable') {
+      assert.equal(file, 'portable-helper'); assert.equal(args[0], 'safe-command'); portableLaunches++;
+    } else {
+      assert(file.startsWith(temp + path.sep));
+      assert.equal(path.basename(file), releaseName);
+      assert.equal(args.length, 0);
+    }
     assert.equal(options.shell, false);
     launches++;
     const child = new EventEmitter(); child.unref = () => {};
@@ -81,7 +93,8 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
   };
   const { UpdateService } = load('src/desktop-electron/updates/UpdateService.ts', {
     electron: { app: mockApp }, 'node:child_process': { spawn: mockSpawn }, './update-release.js': pure,
-  }, { fetch: fakeFetch, process: { platform: 'win32', arch: 'x64' } });
+    './portable-update.js': { detectDistribution: async () => edition, portableUpdateCommand: request => { portableRequest=request; return {file:'portable-helper',args:['safe-command']}; } },
+  }, { fetch: fakeFetch, process: { platform: 'win32', arch: 'x64', pid: 12345 } });
   const states = [];
   const game = new UpdateService(s => states.push(s));
   try {
@@ -119,6 +132,46 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
     assert.equal(launches, 1);
     assert.equal(quits, 1);
     assert(states.some(s => s.phase === 'downloading' && s.percent === 0));
-    console.log('Desktop updater PASS: stable versions, trusted release/redirects, offline, hash rejection, tamper detection, session guard and explicit install.');
+    edition = 'portable';
+    const portable = new UpdateService(()=>{});
+    metadata=release();
+    assert.equal((await portable.check()).phase,'error');
+    assert.equal(portableLaunches,0);
+    metadata=both();
+    assert.equal((await portable.check()).distribution,'portable');
+    assert.equal((await portable.download()).phase,'ready');
+    assert.equal((await portable.install()).phase,'installing');
+    assert.equal(portableLaunches,1);
+    assert.equal(path.basename(portableRequest.archive),zipName);
+    assert.equal(portableRequest.sha256,digest);
+    assert.equal(portableRequest.parentPid,12345);
+    assert.equal(quits,2);
+    const actual=load('src/desktop-electron/updates/portable-update.ts');
+    const sampleDir=path.join(temp,'edition-test');
+    await fsp.mkdir(path.join(sampleDir,'resources'),{recursive:true});
+    const exe=path.join(sampleDir,'Ta7ady ElGeel.exe');
+    assert.equal(await actual.detectDistribution(exe),'portable');
+    await fsp.writeFile(path.join(sampleDir,'resources','ta7ady-installed.flag'),'installed');
+    assert.equal(await actual.detectDistribution(exe),'setup');
+    await fsp.unlink(path.join(sampleDir,'resources','ta7ady-installed.flag'));
+    await fsp.writeFile(path.join(sampleDir,'Uninstall Ta7ady ElGeel.exe'),'uninstaller');
+    assert.equal(await actual.detectDistribution(exe),'setup');
+    const request={exe:"C:\\Games\\لعبة 'اختبار'\\Ta7ady ElGeel.exe",archive:"C:\\Temp\\"+zipName,
+      userData:"C:\\Users\\test\\AppData\\Roaming\\Ta7ady ElGeel",sha256:digest,version:'2.0.5',parentPid:123};
+    const command=actual.portableUpdateCommand(request,'C:\\Windows');
+    assert.equal(command.file,'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe');
+    const script=Buffer.from(command.args.at(-1),'base64').toString('utf16le');
+    assert(script.includes('Get-FileHash')&&script.includes('Directory]::Move')&&script.includes('WaitForExit'));
+    assert(!script.includes(request.exe),'Paths must be encoded as data');
+    assert.throws(()=>actual.portableUpdateCommand({...request,archive:'C:\\Temp\\setup.exe'},'C:\\Windows'));
+    // Parse the real PowerShell program on Windows without running it or touching an installed game.
+    if(process.platform==='win32'){
+      const scriptPath=path.join(temp,'portable-helper-parse.ps1'); await fsp.writeFile(scriptPath,'\uFEFF'+script,'utf8');
+      const result=require('node:child_process').spawnSync(command.file,['-NoProfile','-NonInteractive','-Command',
+        '$tokens=$null; $errors=$null; [System.Management.Automation.Language.Parser]::ParseFile($env:TA7ADY_PARSE_SCRIPT,[ref]$tokens,[ref]$errors) | Out-Null; if ($errors.Count) { $errors | Out-String | Write-Error; exit 1 }'],
+        {encoding:'utf8',env:{...process.env,TA7ADY_PARSE_SCRIPT:scriptPath}});
+      assert.equal(result.status,0,result.stderr||String(result.error||''));
+    }
+    console.log('Desktop updater PASS: trusted release/redirects, offline, tamper rejection, session guard, separate ZIP and Setup paths, portable helper validation.');
   } finally { await fsp.rm(temp, { recursive: true, force: true }); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
