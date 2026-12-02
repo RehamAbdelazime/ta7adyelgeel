@@ -93,6 +93,33 @@ if (repeat > 0) assert(changedPattern > 0, 'repeat tile orders should vary');
 const history = readPosterHistory(storage);
 assert.equal(Object.keys(history.entries).length, bank.movies.length);
 assert.equal(history.sequence, rounds);
+// Session freshness must override skewed history from previous launches.
+const skewedMemory = new Map();
+const skewedStorage = { getItem: key => skewedMemory.get(key) ?? null, setItem: (key, val) => skewedMemory.set(key, val) };
+const skewedEntries = Object.fromEntries(bank.movies.map((film, index) => [film.id, {
+  plays: index === 0 ? 1 : 100, lastPlayedSeq: index + 1, kindUses: { poster: 1 },
+}]));
+skewedStorage.setItem(POSTER_HISTORY_KEY, JSON.stringify({ version: 1, sequence: bank.movies.length, entries: skewedEntries }));
+const session = new VisualGuessMiniGameService('guess-movie', skewedStorage);
+const sessionSeen = { easy: new Set(), medium: new Set(), hard: new Set() };
+for (let tour = 0; tour < Math.max(tiers.easy, tiers.medium, Math.ceil(tiers.hard / 2)); tour++) {
+  session.beginTour();
+  const tourSeen = new Set();
+  for (let round = 1; round <= 4; round++) {
+    session.startRound(round, 61223 + tour * 719 + round);
+    const snapshot = session.getSnapshot('ar');
+    const tier = ['easy', 'medium', 'hard', 'hard'][round - 1];
+    assert.equal(snapshot.questionDifficulty, tier);
+    assert(!tourSeen.has(snapshot.questionId), 'No movie repeats inside a tour');
+    tourSeen.add(snapshot.questionId);
+    if (sessionSeen[tier].size < tiers[tier]) {
+      assert(!sessionSeen[tier].has(snapshot.questionId), 'Session must exhaust its difficulty tier before repeating, even with skewed persistent history');
+      sessionSeen[tier].add(snapshot.questionId);
+    }
+  }
+}
+assert.deepEqual(Object.fromEntries(Object.entries(sessionSeen).map(([tier, ids]) => [tier, ids.size])), tiers);
+
 // Verify per-poster mode fairness even when the same poster is artificially replayed.
 for (const difficulty of ['easy','medium','hard']) {
   let previous; const modes = new Set();

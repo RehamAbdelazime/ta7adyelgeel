@@ -167,7 +167,11 @@ export class VisualGuessMiniGameService {
       // its difficulty pack is completely exhausted.
       const candidates = bank.filter(q => q.difficulty === targetDifficulty);
       const tourFresh = candidates.filter(q => !this.tourUsedIds.has(q.id));
-      const withoutTourRepeats = tourFresh.length ? tourFresh : candidates;
+      // Persistent play counts can be skewed by previous launches. Prefer films
+      // not yet played in this session, while still preserving the difficulty
+      // schedule and avoiding repeats within the current tour.
+      const sessionFresh = tourFresh.filter(q => !this.sessionUsedIds.has(q.id));
+      const withoutTourRepeats = sessionFresh.length ? sessionFresh : tourFresh.length ? tourFresh : candidates;
       const minPlays = Math.min(...withoutTourRepeats.map(q => this.posterHistory.entries[q.id]?.plays ?? 0));
       let fairPool = withoutTourRepeats.filter(q => (this.posterHistory.entries[q.id]?.plays ?? 0) === minPlays);
       // V54: treat Complete the Quote and Who Said It as two REAL random
