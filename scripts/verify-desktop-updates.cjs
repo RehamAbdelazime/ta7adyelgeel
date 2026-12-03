@@ -37,6 +37,14 @@ const release = () => ({ tag_name: 'v2.0.5', draft: false, prerelease: false, bo
   assets: [{ name: releaseName, browser_download_url: url, state: 'uploaded', size: bytes.length, digest: 'sha256:' + digest }] });
 const both = () => { const r = release(); r.assets.push({name:zipName,browser_download_url:zipUrl,state:'uploaded',size:bytes.length,digest:'sha256:'+digest}); return r; };
 assert.equal(parseRelease(both(),'2.0.4','portable').name,zipName);
+const stableName='Ta7ady-ElGeel-win-x64-portable.zip';
+const stable=both();
+stable.assets[1].name=stableName;
+stable.assets[1].browser_download_url=zipUrl.replace(zipName,stableName);
+assert.equal(parseRelease(stable,'2.0.4','portable').name,stableName);
+assert.equal(parseRelease(stable,'2.0.4','setup').name,releaseName);
+const malformed=both();malformed.assets.push({...stable.assets[1],digest:''});
+assert.throws(()=>parseRelease(malformed,'2.0.4','portable'),'Never fall back from an invalid stable asset');
 assert.equal(parseRelease(both(),'2.0.4','setup').name,releaseName);
 assert.throws(()=>parseRelease(release(),'2.0.4','portable'),'Never substitute Setup for missing ZIP');
 assert.throws(()=>parseRelease(both(),'2.0.4',undefined));
@@ -64,11 +72,18 @@ assert(!allowedDownloadUrl('https://github.com.example.com/file'));
 assert(!allowedDownloadUrl('http://github.com/file'));
 assert(!allowedDownloadUrl('https://github.com@evil.example/file'));
 assert(!allowedDownloadUrl('file:///C:/setup.exe'));
+const testRelease=both();
+testRelease.tag_name='test-v2.0.5';testRelease.prerelease=true;
+for(const asset of testRelease.assets) asset.browser_download_url=asset.browser_download_url.replace('/download/v','/download/test-v');
+assert.throws(()=>parseRelease(testRelease,'2.0.4','portable'));
+assert.equal(pure.parseTestReleases([both(),testRelease],'2.0.4','portable').version,'2.0.5');
+assert.equal(pure.parseTestReleases([both()],'2.0.4','portable'),null);
+assert.equal(pure.parseTestReleases([testRelease],'2.0.5','portable'),null);
 
 (async () => {
   const temp = await fsp.mkdtemp(path.join(os.tmpdir(), 'ta7ady-update-test-'));
   let launches = 0, quits = 0, mockBytes = bytes, metadata = release(), failNetwork = false, badRedirect = false;
-  let edition = 'setup', portableLaunches = 0, portableRequest = null;
+  let edition = 'setup', portableLaunches = 0, portableRequest = null, helperFails = false;
   const mockApp = { getVersion: () => '2.0.4', isPackaged: true, getPath: key => key === 'exe' ? path.join(temp,'Ta7ady ElGeel.exe') : temp, quit: () => { quits++; } };
   const fakeFetch = async address => {
     if (failNetwork) throw new Error('offline');
@@ -92,9 +107,15 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
     return child;
   };
   const { UpdateService } = load('src/desktop-electron/updates/UpdateService.ts', {
-    electron: { app: mockApp }, 'node:child_process': { spawn: mockSpawn }, './update-release.js': pure,
+    electron: { app: mockApp }, 'node:child_process': { spawn: mockSpawn }, './update-release.js': { ...pure, TEST_CHANNEL: false },
     './update-receipt.js': load('src/desktop-electron/updates/update-receipt.ts'),
-    './portable-update.js': { detectDistribution: async () => edition, portableUpdateCommand: request => { portableRequest=request; return {file:'portable-helper',args:['safe-command']}; } },
+    './update-diagnostics.js': load('src/desktop-electron/updates/update-diagnostics.ts'),
+    './portable-update.js': { detectDistribution: async () => edition },
+    './portable-launch.js': { preparePortableUpdate: async request => {
+      portableRequest=request;
+      if (helperFails) throw new Error('No handshake');
+      return {commit:async()=>{portableLaunches++;},cancel:()=>{}};
+    } },
   }, { fetch: fakeFetch, process: { platform: 'win32', arch: 'x64', pid: 12345 } });
   const states = [];
   const game = new UpdateService(s => states.push(s));
@@ -145,6 +166,17 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
     const resumed = new UpdateService(()=>{});
     assert.equal((await resumed.check()).phase,'ready');
     assert.equal(resumed.getState().percent,100);
+    helperFails=true;
+    assert.equal((await resumed.install()).phase,'error');
+    assert.equal(quits,1,'Never quit if the portable helper cannot acknowledge');
+    assert.equal(resumed.getState().failure.stage,'HELPER_STARTING');
+    assert.match(resumed.getState().failure.message,/No handshake/);
+    const diagnostic=JSON.parse(await fsp.readFile(path.join(temp,'update-diagnostics.json'),'utf8'));
+    assert.equal(diagnostic.stage,'HELPER_STARTING');
+    assert.match(diagnostic.error,/No handshake/);
+    assert.equal(portableLaunches,0);
+    assert.equal((await resumed.check()).phase,'ready','Retain verified ZIP after launch failure');
+    helperFails=false;
     assert.equal((await resumed.install()).phase,'installing');
     assert.equal(portableLaunches,1);
     assert.equal(path.basename(portableRequest.archive),zipName);
@@ -213,15 +245,37 @@ assert(!allowedDownloadUrl('file:///C:/setup.exe'));
         "Compress-Archive -Path (Join-Path $env:TA7ADY_FIXTURE_PAYLOAD '*') -DestinationPath $env:TA7ADY_FIXTURE_ZIP -ErrorAction Stop"],
         {encoding:'utf8',timeout:30000,env:{...process.env,TA7ADY_FIXTURE_PAYLOAD:payload,TA7ADY_FIXTURE_ZIP:portableZip}});
       assert.equal(archived.status,0,archived.stderr||String(archived.error||''));
-      // Wait for a disposable subprocess to exit, just like a real Electron shutdown.
-      const exiting=childProcess.spawn(command.file,['-NoProfile','-NonInteractive','-Command','Start-Sleep -Seconds 2'],{stdio:'ignore',windowsHide:true});
-      assert(Number.isSafeInteger(exiting.pid) && exiting.pid > 0);
-      const upgrade=actual.portableUpdateCommand({exe:fixtureExe,archive:portableZip,
+      // Exercise production launcher from a separate process that really exits,
+      // not merely a synchronous PowerShell invocation from a surviving test.
+      const modules=path.join(temp,'launcher-modules'); await fsp.mkdir(modules);
+      await fsp.writeFile(path.join(modules,'package.json'),'{"type":"commonjs"}');
+      for(const name of ['portable-update','portable-launch']){
+        const compiled=ts.transpileModule(read('src/desktop-electron/updates/'+name+'.ts'),{
+          compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}
+        }).outputText;
+        await fsp.writeFile(path.join(modules,name+'.js'),compiled);
+      }
+      const requestPath=path.join(modules,'request.json');
+      await fsp.writeFile(requestPath,JSON.stringify({exe:fixtureExe,archive:portableZip,
         sha256:createHash('sha256').update(await fsp.readFile(portableZip)).digest('hex'),
-        version:'2.0.7',userData:data,parentPid:exiting.pid},process.env.SystemRoot);
-      const applied=childProcess.spawnSync(upgrade.file,upgrade.args,{encoding:'utf8',timeout:120000,windowsHide:true,env:{...process.env,TA7ADY_UPDATE_TEST:'1'}});
-      const helperLog=await fsp.readFile(path.join(data,'portable-update.log'),'utf8').catch(()=>'(no helper log)');
-      assert.equal(applied.status,0,[String(applied.error||''),applied.stdout,applied.stderr,helperLog].join('\n'));
+        version:'2.0.7',sourceVersion:'2.0.6',userData:data,temp}));
+      const runner=path.join(modules,'run.cjs');
+      await fsp.writeFile(runner,"const {preparePortableUpdate}=require('./portable-launch.js'); const r=require('./request.json'); (async()=>{const h=await preparePortableUpdate({...r,parentPid:process.pid},r.temp); await h.commit();})().catch(e=>{console.error(e);process.exitCode=1;});");
+      const applied=childProcess.spawnSync(process.execPath,[runner],{encoding:'utf8',timeout:40000,windowsHide:true,env:{...process.env,TA7ADY_UPDATE_TEST:'1'}});
+      const logPath=path.join(data,'portable-update-launch.log');
+      assert.equal(applied.status,0,[String(applied.error||''),applied.stdout,applied.stderr,await fsp.readFile(logPath,'utf8').catch(()=>'(no launcher log)')].join('\n'));
+      assert.match(await fsp.readFile(logPath,'utf8'),/Helper acknowledged startup/);
+      const end=Date.now()+120000;
+      let helperLog='';
+      while(Date.now()<end){
+        helperLog=await fsp.readFile(path.join(data,'portable-update.log'),'utf8').catch(()=>'');
+        if(helperLog.includes('Applied v2.0.7') && !fs.existsSync(portableZip)) break;
+        await new Promise(resolve=>setTimeout(resolve,250));
+      }
+      assert.match(helperLog,/Applied v2\.0\.7/,await fsp.readFile(logPath,'utf8')+'\n'+helperLog);
+      assert(!fs.existsSync(portableZip),'Helper must finish after its original parent exits');
+      const stages=(await fsp.readFile(path.join(data,'update-diagnostics.log'),'utf8')).trim().split(/\r?\n/).map(line=>JSON.parse(line).stage);
+      for(const stage of ['HELPER_STARTED','HELPER_READY','WAITING_FOR_GAME_EXIT','GAME_CLOSED','CHECKSUM_VERIFIED','FILES_EXTRACTED','FILES_REPLACED','GAME_RESTARTED']) assert(stages.includes(stage),'Missing stage '+stage);
       assert.equal(await fsp.readFile(path.join(fixture,'resources','app.asar'),'utf8'),'NEW');
       assert.equal(await fsp.readFile(path.join(fixture,'my-notes.txt'),'utf8'),'do not touch');
       assert.equal(await fsp.readFile(path.join(fixture,'my-files','saved.txt'),'utf8'),'keep');

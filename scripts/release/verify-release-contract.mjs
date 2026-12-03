@@ -15,7 +15,7 @@ assert.deepEqual(pkg.build.win.target, ['zip', 'nsis']);
 assert.equal(pkg.build.nsis.artifactName, 'Ta7ady-ElGeel-v${version}-win-${arch}-setup.${ext}');
 assert.equal(pkg.build.nsis.perMachine, false);
 assert.equal(pkg.build.nsis.runAfterFinish, true);
-assert.equal(pkg.build.win.artifactName, 'Ta7ady-ElGeel-v${version}-win-${arch}-portable.${ext}');
+assert.equal(pkg.build.win.artifactName, 'Ta7ady-ElGeel-win-${arch}-portable.${ext}');
 assert(pkg.scripts['package:win'].includes('--win zip nsis --x64'));
 assert.equal(pkg.build.directories.output, 'release-v2');
 assert(pkg.build.files.includes('dist/**/*') && pkg.build.files.includes('dist-electron/**/*'));

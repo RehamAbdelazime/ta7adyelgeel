@@ -66,7 +66,7 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     setDismissed(state.version);
   };
   const autoVisible = Boolean(state.version && state.version !== dismissed &&
-    ['available', 'downloading', 'ready', 'installing'].includes(state.phase));
+    ['available', 'downloading', 'ready', 'installing', 'error'].includes(state.phase));
   const value: UpdateContextValue = {
     state, supported: Boolean(api) && state.phase !== 'unsupported',
     visible: !settingsOpen && (autoVisible || ((manual || interacted) && state.phase === 'error') || (manual && ['available', 'downloading', 'ready', 'installing'].includes(state.phase))),
@@ -120,6 +120,13 @@ export function UpdateNotice() {
           <progress max={100} value={state.percent ?? 0} aria-label={t('updates.progress')}/>
           <b dir="ltr">{state.percent ?? 0}%</b>
         </div>}
+        {state.failure && !busy && (
+          <details className="game-update-failure">
+            <summary>{t('updates.failureDetails')}</summary>
+            <p dir="ltr">{state.failure.stage}</p>
+            <pre dir="ltr">{state.failure.message}</pre>
+          </details>
+        )}
         <footer className="game-update-actions">
           <button type="button" className="game-update-secondary" disabled={phase === 'installing'} onClick={dismiss}>
             {t(hasUpdate ? 'updates.later' : 'updates.close')}
