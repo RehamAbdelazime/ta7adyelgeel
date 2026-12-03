@@ -193,8 +193,20 @@ jobs:
             if git ls-remote --exit-code "https://github.com/$GH_REPO.git" "refs/tags/$tag" >/dev/null 2>&1; then
               actual="$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)"
               if [[ "$actual" != "$RELEASE_SHA" ]]; then
-                echo "Existing tag $tag points to $actual, not $RELEASE_SHA; refusing to reuse it."
-                exit 1
+                # One-time migration of the deleted experimental v2.0.4 release.
+                # Only the known historical tag can be replaced, never any other tag.
+                if [[ "$tag" == "v2.0.4" && "$actual" == "4f12dc8fd31df0775e572b5a28861d1205abf4da" ]]; then
+                  remote="https://github.com/$GH_REPO.git"
+                  old_ref="$(git ls-remote --refs "$remote" "refs/tags/$tag" | cut -f1)"
+                  [[ "$old_ref" == "4f12dc8fd31df0775e572b5a28861d1205abf4da" ]]
+                  # Use a leased deletion so a concurrent tag change cannot be lost.
+                  gh auth setup-git
+                  git init -q "$RUNNER_TEMP/release-tag-migration"
+                  git -C "$RUNNER_TEMP/release-tag-migration" push --force-with-lease="refs/tags/$tag:$old_ref" "$remote" ":refs/tags/$tag"
+                else
+                  echo "Existing tag $tag points to $actual, not $RELEASE_SHA; refusing to reuse it."
+                  exit 1
+                fi
               fi
             fi
             gh release create "$tag" "$asset" "$setup" \
