@@ -2,7 +2,7 @@ name: Windows Release
 
 on:
   push:
-    branches: [main, test/portable-updater]
+    branches: [main]
     paths:
       - package.json
       - package-lock.json
@@ -36,7 +36,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test/portable-updater' || github.event_name == 'pull_request'
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
     runs-on: windows-latest
     timeout-minutes: 60
     outputs:
@@ -62,8 +62,7 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           $tags = @(gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
           if ($LASTEXITCODE -ne 0) { throw "Could not check existing releases." }
-          $releaseTag = if ($env:GITHUB_REF -eq 'refs/heads/test/portable-updater') { "test-v$version" } else { "v$version" }
-          $alreadyReleased = $tags -contains $releaseTag
+          $alreadyReleased = $tags -contains "v$version"
           $migrate = $false
           if ($alreadyReleased -and $version -eq '2.0.1') {
             $json = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/v2.0.1"
@@ -90,7 +89,8 @@ jobs:
         shell: pwsh
         run: |
           $version = '${{ steps.version.outputs.version }}'
-          $name = "Ta7ady-ElGeel-v$version-win-x64-portable.zip"
+          $name = "Ta7ady-ElGeel-win-x64-portable.zip"
+          if ($version -eq "2.0.1") { $name = "Ta7ady-ElGeel-v$version-win-x64-portable.zip" }
           $source = Join-Path release-v2 $name
           if (-not (Test-Path $source -PathType Leaf)) { throw "Missing portable archive: $source" }
           Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -137,7 +137,7 @@ jobs:
 
   publish:
     needs: build
-    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/test/portable-updater') && github.event_name != 'pull_request' && needs.build.outputs.already_released == 'false'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.already_released == 'false'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -156,17 +156,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version_tag="v$RELEASE_VERSION"
-          tag="$version_tag"
-          extra=()
-          title="Ta7ady ElGeel $tag"
-          if [[ "$GITHUB_REF" == "refs/heads/test/portable-updater" ]]; then
-            tag="test-$version_tag"
-            extra=(--prerelease --latest=false)
-            title="TEMP — Ta7ady ElGeel $version_tag (updater test only)"
-          fi
-          asset="Ta7ady-ElGeel-$version_tag-win-x64-portable.zip"
-          setup="Ta7ady-ElGeel-$version_tag-win-x64-setup.exe"
+          tag="v$RELEASE_VERSION"
+          asset="Ta7ady-ElGeel-win-x64-portable.zip"
+          if [[ "$MIGRATE_LEGACY" == "true" ]]; then asset="Ta7ady-ElGeel-$tag-win-x64-portable.zip"; fi
+          setup="Ta7ady-ElGeel-$tag-win-x64-setup.exe"
           cd publish
           tr -d '\r' < SHA256SUMS.txt | sha256sum -c -
           if [[ "$MIGRATE_LEGACY" == "true" ]]; then
@@ -195,8 +188,17 @@ jobs:
               echo "Release $tag already exists; refusing to overwrite it."
               exit 1
             fi
+            # A previously deleted release may still have a historical tag.
+            # Never publish binaries against a tag pointing at unrelated source.
+            if git ls-remote --exit-code "https://github.com/$GH_REPO.git" "refs/tags/$tag" >/dev/null 2>&1; then
+              actual="$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)"
+              if [[ "$actual" != "$RELEASE_SHA" ]]; then
+                echo "Existing tag $tag points to $actual, not $RELEASE_SHA; refusing to reuse it."
+                exit 1
+              fi
+            fi
             gh release create "$tag" "$asset" "$setup" \
               --target "$RELEASE_SHA" \
-              --title "$title" "${extra[@]}" \
+              --title "Ta7ady ElGeel $tag" \
               --notes-file RELEASE_NOTES.md
           fi

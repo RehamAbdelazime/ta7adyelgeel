@@ -1,7 +1,7 @@
 /** Pure release validation. No renderer-controlled paths or URLs. */
 export const RELEASE_REPOSITORY = 'RehamAbdelazime/ta7adyelgeel';
 export const RELEASE_API = 'https://api.github.com/repos/' + RELEASE_REPOSITORY + '/releases/latest';
-export const TEST_CHANNEL = true; // Never merge this test-only switch into main.
+export const TEST_CHANNEL = false; // Stable releases never receive TEMP updates.
 export const TEST_RELEASE_API = 'https://api.github.com/repos/' + RELEASE_REPOSITORY + '/releases?per_page=100';
 export const MAX_SETUP_BYTES = 1024 * 1024 * 1024;
 
@@ -40,9 +40,12 @@ export function parseRelease(value: unknown, current: string, distribution: Upda
   const version = release.tag_name.slice(prefix.length);
   if (!release.tag_name.startsWith(prefix) || !versionParts(version) || !versionParts(current)) throw new Error('Invalid version');
   if (!isNewerVersion(version, current)) return null;
-  const name = 'Ta7ady-ElGeel-v' + version + '-win-x64-' + (distribution === 'portable' ? 'portable.zip' : 'setup.exe');
-  const url = 'https://github.com/' + RELEASE_REPOSITORY + '/releases/download/' + prefix + version + '/' + name;
+  const legacyName = 'Ta7ady-ElGeel-v' + version + '-win-x64-' + (distribution === 'portable' ? 'portable.zip' : 'setup.exe');
   if (!Array.isArray(release.assets)) throw new Error('Missing release assets');
+  // Stable download/extraction folder names must not become stale after an update.
+  const portableName = 'Ta7ady-ElGeel-win-x64-portable.zip';
+  const name = distribution === 'portable' && release.assets.some(a => a?.name === portableName) ? portableName : legacyName;
+  const url = 'https://github.com/' + RELEASE_REPOSITORY + '/releases/download/' + prefix + version + '/' + name;
   const matches = release.assets.filter(a => a && a.name === name);
   if (matches.length !== 1) throw new Error('Missing or ambiguous installer');
   const asset = matches[0];

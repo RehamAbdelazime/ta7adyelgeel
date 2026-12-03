@@ -37,6 +37,14 @@ const release = () => ({ tag_name: 'v2.0.5', draft: false, prerelease: false, bo
   assets: [{ name: releaseName, browser_download_url: url, state: 'uploaded', size: bytes.length, digest: 'sha256:' + digest }] });
 const both = () => { const r = release(); r.assets.push({name:zipName,browser_download_url:zipUrl,state:'uploaded',size:bytes.length,digest:'sha256:'+digest}); return r; };
 assert.equal(parseRelease(both(),'2.0.4','portable').name,zipName);
+const stableName='Ta7ady-ElGeel-win-x64-portable.zip';
+const stable=both();
+stable.assets[1].name=stableName;
+stable.assets[1].browser_download_url=zipUrl.replace(zipName,stableName);
+assert.equal(parseRelease(stable,'2.0.4','portable').name,stableName);
+assert.equal(parseRelease(stable,'2.0.4','setup').name,releaseName);
+const malformed=both();malformed.assets.push({...stable.assets[1],digest:''});
+assert.throws(()=>parseRelease(malformed,'2.0.4','portable'),'Never fall back from an invalid stable asset');
 assert.equal(parseRelease(both(),'2.0.4','setup').name,releaseName);
 assert.throws(()=>parseRelease(release(),'2.0.4','portable'),'Never substitute Setup for missing ZIP');
 assert.throws(()=>parseRelease(both(),'2.0.4',undefined));
