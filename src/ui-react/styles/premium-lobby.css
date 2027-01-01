@@ -260,12 +260,104 @@ html body .concert-host-result-pose {
   transform:none !important; transition:none !important;
   backface-visibility:hidden;
 }
-/* Winner/runner-up "blink" art changes the arms as well as the eyes: show
-   a stable silhouette instead of jumping hands every few seconds. */
-html body .concert-host-result-open,
-html body .concert-host-presenter-open { opacity:1 !important; animation:none !important; }
-html body .concert-host-result-blink,
-html body .concert-host-presenter-blink { opacity:0 !important; animation:none !important; }
+/* Keep stage positioning and shadows on the parent. Animate both registered
+   frames together, switching artwork only at the accent of each gesture. */
+.concert-host-mascot-front {
+  --gesture: hostWelcome;
+  --beat: 6.2s;
+}
+.concert-host-question-mascot {
+  --gesture: hostPonder;
+  --beat: 5.1s;
+}
+.concert-host-question-layer-urgent .concert-host-question-mascot {
+  --gesture: hostWatch;
+  --beat: 1.65s;
+  --frames: hostWatchFrames;
+}
+.concert-host-presenter-mascot,
+.concert-host-result-mascot {
+  --gesture: hostPoint;
+  --beat: 5.6s;
+  --frames: hostWinkFrames;
+  --plays: 1;
+}
+.concert-host-result-layer-runnerup .concert-host-result-mascot {
+  --gesture: hostCheer;
+  --beat: 1.55s;
+  --frames: hostCheerFrames;
+}
+
+html body :is(.concert-host-mascot-front, .concert-host-question-mascot,
+  .concert-host-presenter-mascot, .concert-host-result-mascot) > img {
+  --rest: 1;
+  --accent: 0;
+  transform-origin: 50% 90% !important;
+  animation: var(--gesture) var(--beat) ease-in-out var(--plays, infinite),
+             var(--frames, hostBlinkFrames) var(--beat) steps(1, end) var(--plays, infinite) !important;
+}
+html body :is(.concert-host-mascot-front, .concert-host-question-mascot,
+  .concert-host-presenter-mascot, .concert-host-result-mascot) > img:is(
+  .concert-host-mascot-blink, .concert-host-question-blink,
+  .concert-host-presenter-blink, .concert-host-result-blink) {
+  --rest: 0;
+  --accent: 1;
+}
+
+@keyframes hostBlinkFrames {
+  0%, 36%, 89%, 100% { opacity: var(--rest); }
+  34%, 87% { opacity: var(--accent); }
+}
+@keyframes hostWatchFrames {
+  0%, 44%, 100% { opacity: var(--rest); }
+  15% { opacity: var(--accent); }
+}
+@keyframes hostWinkFrames {
+  0%, 14%, 100% { opacity: var(--rest); }
+  7% { opacity: var(--accent); }
+}
+@keyframes hostCheerFrames {
+  0%, 68%, 100% { opacity: var(--rest); }
+  18% { opacity: var(--accent); }
+}
+@keyframes hostWelcome {
+  0%, 55%, 100% { rotate: 0deg; scale: 1; }
+  28% { rotate: -1deg; scale: 1 1.015; }
+  35% { rotate: -.6deg; scale: 1.01 .985; }
+  76% { rotate: .8deg; scale: 1 1.012; }
+}
+@keyframes hostPonder {
+  0%, 70%, 100% { rotate: 0deg; }
+  25%, 42% { rotate: -2deg; }
+  85% { rotate: .7deg; }
+}
+@keyframes hostWatch {
+  0%, 65%, 100% { rotate: 0deg; scale: 1; }
+  19% { rotate: -2deg; scale: 1.015 .965; }
+  32% { rotate: -1deg; scale: 1 .985; }
+  48% { rotate: .8deg; scale: .995 1.02; }
+}
+@keyframes hostPoint {
+  0%, 22%, 100% { rotate: 0deg; scale: 1; }
+  4% { rotate: -1deg; scale: 1.02 .96; }
+  9% { rotate: 2deg; scale: 1.035; }
+  16% { rotate: -.5deg; scale: 1 .99; }
+}
+@keyframes hostCheer {
+  0%, 56%, 87%, 100% { translate: 0 0; scale: 1; }
+  13% { scale: 1.045 .92; }
+  20% { translate: 0 -4%; scale: .98 1.035; }
+  30% { translate: 0 -8%; scale: 1; }
+  49% { translate: 0 0; scale: 1.04 .94; }
+  63% { scale: 1 1.015; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body div:is(.concert-host-mascot-front, .concert-host-question-mascot,
+    .concert-host-presenter-mascot, .concert-host-result-mascot) > img {
+    animation: none !important;
+    opacity: var(--rest) !important;
+  }
+}
 
 /* ConcertLightingRig renders stage & audience lights as one coordinated scene. */
 .premium-stage-ambience { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
