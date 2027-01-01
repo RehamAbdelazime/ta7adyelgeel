@@ -383,3 +383,91 @@ html body :is(.concert-host-mascot-front, .concert-host-question-mascot,
 html body #root .gameplay-overlay-lobby-scene .gameplay-citizen-nameplate span {
   font-family:"Segoe UI",Tahoma,Arial,sans-serif !important;
 }
+
+/* Sobhi's four frame strips. Keep the stable host images for reduced motion. */
+.sobhi-reaction { display: none; }
+.sobhi-move {
+  display: inline-block;
+  margin-inline-start: .24em;
+  font-size: .63em;
+  color: #ff929d;
+  text-shadow: 0 1px 3px #241238;
+}
+.sobhi-move[data-up="true"] { color: #63ffcd; }
+.show-scoreboard-body { position: relative; }
+.sobhi-moment, .sobhi-line {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 96%;
+  box-sizing: border-box;
+  padding: .45em 1.1em;
+  border: .11em solid #fff3b1;
+  border-radius: 1em;
+  background: linear-gradient(125deg,#371969,#141034);
+  color: white;
+  font-size: clamp(14px,1.6cqw,34px);
+  line-height: 1.35;
+  text-align: center;
+  font-weight: 800;
+  box-shadow: 0 .3em 1em #15073977;
+  overflow-wrap: anywhere;
+  animation: sobhiBanner 2.65s both;
+}
+.sobhi-line { bottom: 90%; font-size: clamp(12px,1.1cqw,24px); }
+.sobhi-moment { top: 36%; }
+.sobhi-moment small { display: block; color: #ffda63; font-size: .68em; }
+@keyframes sobhiBanner {
+  0%, 100% { opacity: 0; visibility: hidden; }
+  9%, 89% { opacity: 1; visibility: visible; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sobhi-reaction { display: block; position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+  .sobhi-reaction ~ img { visibility: hidden !important; }
+  .sobhi-sprite {
+    display: block;
+    position: absolute;
+    inset: 10% 6% 2%;
+    background: url('./sobhi-reactions.webp') 0 var(--strip, 0%) / 400% 400% no-repeat;
+    animation: sobhiGesture 870ms steps(1,end) forwards;
+  }
+  [data-pose="shock"] { --strip: 33.333333%; }
+  [data-pose="cheer"] { --strip: 66.666667%; }
+  [data-pose="cup"] { --strip: 100%; }
+  [data-pose="cheer"] .sobhi-sprite { animation-name: sobhiJump; }
+  .concert-host-result-mascot .sobhi-reaction { animation: sobhiEnter .26s .82s both; }
+  .concert-host-result-mascot .sobhi-sprite, .concert-host-result-mascot .sobhi-line { animation-delay: 1s; }
+  html body .concert-host-question-mascot[data-countdown="true"] { --beat: 1s; }
+  .show-scoreboard-body[data-finale="yes"] > .show-score-leader {
+    animation: sobhiEnter .48s .95s both !important;
+  }
+  [data-finale="yes"] .sobhi-moment { animation-delay: 1.42s; }
+  .sobhi-move { animation: sobhiUp .36s both; }
+  .sobhi-move[data-up="false"] { animation-name: sobhiDown; }
+}
+@keyframes sobhiGesture {
+  0% { background-position-x: 0%; }
+  19% { background-position-x: 33.333333%; }
+  40% { background-position-x: 66.666667%; }
+  64%, 100% { background-position-x: 100%; }
+}
+@keyframes sobhiJump {
+  0% { background-position-x: 0%; }
+  16%, 91%, 100% { background-position-x: 33.333333%; }
+  32%, 77% { background-position-x: 66.666667%; }
+  48% { background-position-x: 100%; }
+}
+@keyframes sobhiEnter {
+  from { opacity: 0; scale: .86; }
+  65% { opacity: 1; scale: 1.04; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes sobhiUp { from { opacity: 0; translate: 0 60%; } }
+@keyframes sobhiDown { from { opacity: 0; translate: 0 -60%; } }
+@media (prefers-reduced-motion: reduce) {
+  .sobhi-moment { animation-timing-function: steps(1, end); }
+}
