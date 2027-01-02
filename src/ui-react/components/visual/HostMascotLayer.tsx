@@ -5,30 +5,8 @@ import { useGame } from '../../context/GameContext';
 import { useTwitchConnection } from '../../context/TwitchConnectionContext';
 import { PrivateStreamerAnswerDock } from '../streamer/PrivateStreamerAnswerDock';
 
-import { LobbyPresenter } from './LobbyPresenter';
-import { JOIN_WAVE_MS } from './presenter-motion';
-
-const RUNTIME = './assets/game/runtime';
-
-const hostWelcomeOpenAsset = `${RUNTIME}/host/host_welcome_open.png`;
-const hostWelcomeBlinkAsset = `${RUNTIME}/host/host_welcome_blink.png`;
-const hostThinkingOpenAsset = `${RUNTIME}/host/host_thinking_open.png`;
-const hostThinkingBlinkAsset = `${RUNTIME}/host/host_thinking_blink.png`;
-const hostHurryOpenAsset = `${RUNTIME}/host/host_hurry_open.png`;
-const hostHurryBlinkAsset = `${RUNTIME}/host/host_hurry_blink.png`;
-const hostResultWinnerOpenAsset = `${RUNTIME}/host/host_result_winner_open.png`;
-const hostResultWinnerBlinkAsset = `${RUNTIME}/host/host_result_winner_blink.png`;
-const hostResultRunnerUpOpenAsset = `${RUNTIME}/host/host_result_runnerup_open.png`;
-const hostResultRunnerUpBlinkAsset = `${RUNTIME}/host/host_result_runnerup_blink.png`;
-
-type Pose = 'wave' | 'shock' | 'cheer' | 'cup';
-
-function Reaction({ pose, line }: { pose: Pose; line?: string }) {
-  return <span className="sobhi-reaction" data-pose={pose}>
-    <span className="sobhi-sprite" />
-    {line && <span className="sobhi-line">{line}</span>}
-  </span>;
-}
+import { BuddyHost } from './BuddyHost';
+import { JOIN_WAVE_MS } from './buddy-motion';
 
 export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
   const { snapshot } = useGame();
@@ -88,8 +66,6 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
   const isQuestionHalfTime = isQuestionHostActive
     && snapshot.tour.phaseDurationMs > 0
     && snapshot.tour.phaseRemainingMs <= Math.max(5000, snapshot.tour.phaseDurationMs / 2);
-  const questionOpenAsset = isQuestionHalfTime ? hostHurryOpenAsset : hostThinkingOpenAsset;
-  const questionBlinkAsset = isQuestionHalfTime ? hostHurryBlinkAsset : hostThinkingBlinkAsset;
   const scoreRows = snapshot.tourAwards.scoreboardRows.length > 0 ? snapshot.tourAwards.scoreboardRows : snapshot.tourScoreboardRows;
   const { tour, miniGame } = snapshot;
   const ar = snapshot.locale === 'ar';
@@ -121,11 +97,6 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
     : everyoneMissed ? (ar ? 'ولا واحد؟!' : 'Nobody?!')
     : shocked ? (ar ? 'كنت عارفها!' : 'I knew it!')
     : own?.isCorrect ? (ar ? 'أيوه كده!' : 'Nailed it!') : undefined;
-  const resultOpenAsset = didStreamerWin ? hostResultWinnerOpenAsset : hostResultRunnerUpOpenAsset;
-  const resultBlinkAsset = didStreamerWin ? hostResultWinnerBlinkAsset : hostResultRunnerUpBlinkAsset;
-
-  const presenterOpenAsset = hostResultWinnerOpenAsset;
-  const presenterBlinkAsset = hostResultWinnerBlinkAsset;
 
   if (!isLobbyHostActive && !isIntroHostActive && !isQuestionHostActive && !isPresenterHostActive && !isResultHostActive) {
     return null;
@@ -141,9 +112,7 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
           <span className="concert-host-floor-pool concert-host-floor-pool-front" />
           <div className={`concert-host-mascot concert-host-mascot-front ${greeting ? 'premium-host-reacting' : ''}`}>
             <span className="concert-host-mascot-shadow" />
-            <LobbyPresenter waving={waving} playing={isAcknowledging} />
-            <img className="concert-host-mascot-pose concert-host-mascot-open" src={hostWelcomeOpenAsset} alt="" draggable={false} />
-            <img className="concert-host-mascot-pose concert-host-mascot-blink" src={hostWelcomeBlinkAsset} alt="" draggable={false} />
+            <BuddyHost action={waving ? 'wave' : isAcknowledging ? 'present' : 'idle'} />
           </div>
         </div>
       ) : null}
@@ -153,8 +122,7 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
           <span className="concert-host-presenter-floor-pool" />
           <div className="concert-host-presenter-mascot">
             <span className="concert-host-presenter-shadow" />
-            <img className="concert-host-presenter-pose concert-host-presenter-open" src={presenterOpenAsset} alt="" draggable={false} />
-            <img className="concert-host-presenter-pose concert-host-presenter-blink" src={presenterBlinkAsset} alt="" draggable={false} />
+            <BuddyHost action="present" />
           </div>
         </div>
       ) : null}
@@ -163,10 +131,9 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
         <div className="concert-host-presenter-layer concert-host-presenter-layer-side" aria-hidden="true">
           <span className="concert-host-presenter-floor-pool" />
           <div className="concert-host-presenter-mascot">
-            {ready && <Reaction key={tour.roundNumber} pose={pose} line={allowLine ? line : undefined} />}
+            <BuddyHost key={tour.roundNumber} action={ready ? pose : tour.phase === 'scoring' ? 'think' : 'present'}
+              line={ready && allowLine ? line : undefined} />
             <span className="concert-host-presenter-shadow" />
-            <img className="concert-host-presenter-pose concert-host-presenter-open" src={presenterOpenAsset} alt="" draggable={false} />
-            <img className="concert-host-presenter-pose concert-host-presenter-blink" src={presenterBlinkAsset} alt="" draggable={false} />
           </div>
         </div>
       ) : null}
@@ -174,10 +141,9 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
       {isQuestionHostActive ? (
         <div className={`concert-host-question-layer ${isQuestionHalfTime ? 'concert-host-question-layer-urgent' : ''}`} aria-hidden="true">
           <span className="concert-host-question-floor-pool" />
-          <div className="concert-host-question-mascot" data-countdown={snapshot.tour.phaseRemainingMs <= 5000}>
+          <div className="concert-host-question-mascot">
             <span className="concert-host-question-shadow" />
-            <img className="concert-host-question-pose concert-host-question-open" src={questionOpenAsset} alt="" draggable={false} />
-            <img className="concert-host-question-pose concert-host-question-blink" src={questionBlinkAsset} alt="" draggable={false} />
+            <BuddyHost action={!isQuestionHalfTime ? 'think' : tour.phaseRemainingMs <= 5000 ? 'urgent' : 'watch'} />
           </div>
         </div>
       ) : null}
@@ -197,9 +163,8 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
           <span className="concert-host-result-floor-pool" />
           <div className="concert-host-result-mascot">
             <span className="concert-host-result-shadow" />
-            {champion && <Reaction pose={didStreamerWin ? 'cup' : 'cheer'} line={didStreamerWin ? (ar ? 'الكأس بتاعي!' : 'My trophy!') : (ar ? 'عاش يا بطل!' : 'Bravo!')} />}
-            <img className="concert-host-result-pose concert-host-result-open" src={resultOpenAsset} alt="" draggable={false} />
-            <img className="concert-host-result-pose concert-host-result-blink" src={resultBlinkAsset} alt="" draggable={false} />
+            <BuddyHost action={!champion ? 'present' : didStreamerWin ? 'cup' : 'applause'}
+              line={!champion ? undefined : didStreamerWin ? (ar ? 'الكأس بتاعي!' : 'My trophy!') : (ar ? 'عاش يا بطل!' : 'Bravo!')} />
           </div>
         </div>
       ) : null}
