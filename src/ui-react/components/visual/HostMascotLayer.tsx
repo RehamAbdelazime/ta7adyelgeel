@@ -5,7 +5,8 @@ import { useGame } from '../../context/GameContext';
 import { useTwitchConnection } from '../../context/TwitchConnectionContext';
 import { PrivateStreamerAnswerDock } from '../streamer/PrivateStreamerAnswerDock';
 
-const JOIN_WAVE_MS = 3000;
+import { LobbyPresenter } from './LobbyPresenter';
+import { JOIN_WAVE_MS } from './presenter-motion';
 
 const RUNTIME = './assets/game/runtime';
 
@@ -138,9 +139,9 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
           <span className="concert-host-stage-beam concert-host-stage-beam-left" />
           <span className="concert-host-stage-beam concert-host-stage-beam-right" />
           <span className="concert-host-floor-pool concert-host-floor-pool-front" />
-          <div data-joining={waving} className={`concert-host-mascot concert-host-mascot-front ${greeting ? 'premium-host-reacting' : ''}`}>
+          <div className={`concert-host-mascot concert-host-mascot-front ${greeting ? 'premium-host-reacting' : ''}`}>
             <span className="concert-host-mascot-shadow" />
-            {greeting && <Reaction pose="wave" />}
+            <LobbyPresenter waving={waving} playing={isAcknowledging} />
             <img className="concert-host-mascot-pose concert-host-mascot-open" src={hostWelcomeOpenAsset} alt="" draggable={false} />
             <img className="concert-host-mascot-pose concert-host-mascot-blink" src={hostWelcomeBlinkAsset} alt="" draggable={false} />
           </div>
