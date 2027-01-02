@@ -1,8 +1,11 @@
 import { scopeScoreboardRows } from '../../../../game-core/awards/scoreboard-levels';
 import type { TourScoreboardRow } from '../../../../game-core/awards/tour-awards';
 
+// Final rows are already split by role. Raw tour rows still need filtering.
+type StandingsRow = Omit<TourScoreboardRow, 'role'> & { role?: TourScoreboardRow['role'] };
+
 // Compare two prefixes of the same standings, using the game's tie breaker.
-export function standings(rows: readonly TourScoreboardRow[], round: number) {
+export function standings(rows: readonly StandingsRow[], round: number) {
   const players = rows.filter(row => !row.role || row.role === 'official');
   const through = (lastRound: number) => scopeScoreboardRows(players,
     { kind: 'mini-game', firstRound: 1, lastRound });
