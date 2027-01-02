@@ -248,24 +248,19 @@ html body .concert-host-mascot-stage-layer .concert-host-floor-pool-front {
   opacity:.58 !important;
   transform:translateX(-50%) !important;
 }
-/* Sources share a 1024×1024 canvas but some blink frames also change limb pose.
-   Disable CSS transitions to avoid two ghosted silhouettes while the discrete
-   blink animation swaps frames. The mismatched result pairs are held still. */
-html body .concert-host-mascot-pose,
-html body .concert-host-presenter-pose,
-html body .concert-host-question-pose,
-html body .concert-host-result-pose {
-  inset:0 !important; width:100% !important; height:100% !important;
-  object-fit:contain !important; object-position:center bottom !important;
-  transform:none !important; transition:none !important;
-  backface-visibility:hidden;
+.buddy-host {
+  position: absolute;
+  width: 125%;
+  height: 100%;
+  top: 0;
+  left: -12.5%;
+  pointer-events: none;
+  z-index: 2;
 }
-/* Winner/runner-up "blink" art changes the arms as well as the eyes: show
-   a stable silhouette instead of jumping hands every few seconds. */
-html body .concert-host-result-open,
-html body .concert-host-presenter-open { opacity:1 !important; animation:none !important; }
-html body .concert-host-result-blink,
-html body .concert-host-presenter-blink { opacity:0 !important; animation:none !important; }
+html body .concert-host-mascot-stage-layer .concert-host-mascot-front:has(.buddy-host) {
+  animation: none !important;
+}
+.concert-host-result-mascot .sobhi-line { animation-delay: 1s; }
 
 /* ConcertLightingRig renders stage & audience lights as one coordinated scene. */
 .premium-stage-ambience { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
@@ -291,3 +286,63 @@ html body .concert-host-presenter-blink { opacity:0 !important; animation:none !
 html body #root .gameplay-overlay-lobby-scene .gameplay-citizen-nameplate span {
   font-family:"Segoe UI",Tahoma,Arial,sans-serif !important;
 }
+
+.sobhi-move {
+  display: inline-block;
+  margin-inline-start: .24em;
+  font-size: .63em;
+  color: #ff929d;
+  text-shadow: 0 1px 3px #241238;
+}
+.sobhi-move[data-up="true"] { color: #63ffcd; }
+.show-scoreboard-body { position: relative; }
+.sobhi-moment, .sobhi-line {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 96%;
+  box-sizing: border-box;
+  padding: .45em 1.1em;
+  border: .11em solid #fff3b1;
+  border-radius: 1em;
+  background: linear-gradient(125deg,#371969,#141034);
+  color: white;
+  font-size: clamp(14px,1.6cqw,34px);
+  line-height: 1.35;
+  text-align: center;
+  font-weight: 800;
+  box-shadow: 0 .3em 1em #15073977;
+  overflow-wrap: anywhere;
+  animation: sobhiBanner 2.65s both;
+}
+.sobhi-line { bottom: 90%; font-size: clamp(12px,1.1cqw,24px); }
+.sobhi-moment { top: 36%; }
+.sobhi-moment small { display: block; color: #ffda63; font-size: .68em; }
+@keyframes sobhiBanner {
+  0%, 100% { opacity: 0; visibility: hidden; }
+  9%, 89% { opacity: 1; visibility: visible; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .show-scoreboard-body[data-finale="yes"] > .show-score-leader {
+    animation: sobhiEnter .48s .95s both !important;
+  }
+  [data-finale="yes"] .sobhi-moment { animation-delay: 1.42s; }
+  .sobhi-move { animation: sobhiUp .36s both; }
+  .sobhi-move[data-up="false"] { animation-name: sobhiDown; }
+}
+@keyframes sobhiEnter {
+  from { opacity: 0; scale: .86; }
+  65% { opacity: 1; scale: 1.04; }
+  to { opacity: 1; scale: 1; }
+}
+
+@keyframes sobhiUp { from { opacity: 0; translate: 0 60%; } }
+@keyframes sobhiDown { from { opacity: 0; translate: 0 -60%; } }
+@media (prefers-reduced-motion: reduce) {
+  .sobhi-moment { animation-timing-function: steps(1, end); }
+}
+
+

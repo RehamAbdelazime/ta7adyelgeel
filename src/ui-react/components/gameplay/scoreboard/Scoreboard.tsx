@@ -1,3 +1,4 @@
+import { standings, resultLine } from './result-moments';
 import { translate } from '../../../../game-core/localization/translations';
 import { useState, useEffect } from 'react';
 import type { MiniGameScoreAward, MiniGameSnapshot } from '../../../../game-core/minigames/minigame-types';
@@ -128,6 +129,7 @@ export function RoundScoreBoard({
     contextLabel={gameName}
     progressLabel={showMiniGameResult ? `${segment?.questionCount ?? 1} ${translate(snapshot.locale, 'ui.scoreboard.questions')}` : undefined}
     rows={players}
+    questionResult={!showMiniGameResult}
     spectatorRows={spectators}
     totalRounds={displayCount}
     currentRound={displayCount}
@@ -364,6 +366,7 @@ export function ReusableScoreboard({
   isFinal = false,
   isEndedEarly = false,
   scopeLabel,
+  questionResult = false,
 }: {
   title: string;
   contextLabel: string;
@@ -381,6 +384,7 @@ export function ReusableScoreboard({
   isFinal?: boolean;
   isEndedEarly?: boolean;
   scopeLabel?: string;
+  questionResult?: boolean;
 }) {
   const { snapshot } = useGame();
   const t = useTranslation();
@@ -404,6 +408,14 @@ export function ReusableScoreboard({
   const pageStart = safePage * SCOREBOARD_PAGE_SIZE;
   const leader = safePage === 0 ? visibleRows[0] : undefined;
   const detailRows = leader ? visibleRows.slice(1) : visibleRows;
+  const table = standings(isFinal ? rows : snapshot.tourScoreboardRows, snapshot.tour.roundNumber);
+  const official = selectedBoard === 'official' && !isEndedEarly && !isLoading;
+  const correct = snapshot.lastRoundAwards.filter(a => a.role === 'official' && a.isCorrect);
+  const attempts = snapshot.miniGame.answerRecords.filter(a => a.role === 'official');
+  const solo = questionResult && correct.length === 1 && attempts.length > 1 ? correct[0] : undefined;
+  const moment = official && (questionResult || isFinal) && safePage === 0
+    ? resultLine(isArabic, table, solo?.displayName) : '';
+  const reveal = official && isFinal && leader && leader.total > 0 && rows.length > 1;
   const leaderInitials = leader?.displayName.trim().slice(0, 2).toUpperCase() || 'P';
 
   return (
@@ -431,12 +443,18 @@ export function ReusableScoreboard({
             ? (translate((isArabic ? 'ar' : 'en'), 'ui.scoreboard.noSpectatorsTourYet'))
             : emptyLabel}</div>
         ) : (
-          <div className="show-scoreboard-body">
+          <div className="show-scoreboard-body" data-finale={reveal ? 'yes' : undefined}>
+            {moment && <div className="sobhi-moment" role="status">
+              <small>{isFinal ? (isArabic ? 'النتيجة النهائية' : 'Final standings')
+                : !table.changed && solo ? (isArabic ? 'نجـم السؤال' : 'Solo solve')
+                : (isArabic ? 'الترتيب العام' : 'Overall standings')}</small>
+              <bdi>{moment}</bdi>
+            </div>}
             {scopeLabel ? <div className="scoreboard-scope-label-v79" aria-label={scopeLabel}>{scopeLabel}</div> : null}
             {leader ? (
               <div className="show-score-leader" aria-label={`${selectedBoard === 'spectator' ? (translate((isArabic ? 'ar' : 'en'), 'ui.scoreboard.topSpectator2')) : t('gameplay.score.rank')} 1: ${leader.displayName}`}>
-                <span className="show-score-place">{selectedBoard === 'spectator' && leader.total > 0 ? '★' : '#1'}</span>
-                <div className="show-score-avatar" aria-hidden="true">{leaderInitials}</div>
+                <span className="show-score-place">{selectedBoard === 'spectator' && leader.total > 0 ? '★' : '#1'}{official && isFinal && <RankMovement delta={table.movement.get(leader.twitchUserId)} />}</span>
+                <div className="show-score-avatar" aria-hidden="true">{official && solo?.twitchUserId === leader.twitchUserId ? '⭐' : leaderInitials}</div>
                 <div className="show-score-leader-identity">
                   {selectedBoard === 'spectator' && leader.total > 0
                     ? <small className="show-scoreboard-best-spectator-v39">{translate((isArabic ? 'ar' : 'en'), 'ui.scoreboard.bestSpectator')}</small>
@@ -460,7 +478,7 @@ export function ReusableScoreboard({
                   const rank = (leader ? 1 : 0) + pageStart + index + 1;
                   return (
                     <div className="show-score-ranking-row" key={row.twitchUserId}>
-                      <b>#{rank}</b>
+                      <b>#{rank}{official && isFinal && <RankMovement delta={table.movement.get(row.twitchUserId)} />}</b>
                       <span className="scoreboard-name-badges-v40"><span title={row.displayName}>{row.displayName}</span>{selectedBoard === 'official' ? <ChaosRewardBadges userId={row.twitchUserId} rewards={snapshot.chaosRewards} locale={snapshot.locale} /> : null}{isFinal && selectedBoard === 'official' ? <XpFinishBadge userId={row.twitchUserId} /> : null}</span>
                       <strong>{row.total}</strong>
                     </div>
@@ -505,4 +523,9 @@ export function ScoreboardHero({ title, contextLabel, progressLabel }: {
       </div>
     </header>
   );
+}
+
+function RankMovement({ delta }: { delta: number | undefined }) {
+  if (!delta) return null;
+  return <small dir="ltr" className="sobhi-move" data-up={delta > 0}>{delta > 0 ? '↑' : '↓'}{Math.abs(delta)}</small>;
 }
