@@ -5,6 +5,8 @@ import { useGame } from '../../context/GameContext';
 import { useTwitchConnection } from '../../context/TwitchConnectionContext';
 import { PrivateStreamerAnswerDock } from '../streamer/PrivateStreamerAnswerDock';
 
+const JOIN_WAVE_MS = 3000;
+
 const RUNTIME = './assets/game/runtime';
 
 const hostWelcomeOpenAsset = `${RUNTIME}/host/host_welcome_open.png`;
@@ -36,28 +38,43 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
   const previousJoinCount = useRef(snapshot.citizens.length);
   const reactionTimerRef = useRef<number | null>(null);
 
-  // React to new joins / Play without swapping silhouette frames (no flicker).
+  const [waving, setWaving] = useState(false);
+  const queuedWave = useRef(false);
+
+  // Finish the current greeting before replaying once for a burst of arrivals.
+  useEffect(() => {
+    if (!waving || scene !== 'lobby') {
+      queuedWave.current = false;
+      if (waving) setWaving(false);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      if (queuedWave.current) queuedWave.current = false;
+      else setWaving(false);
+    }, JOIN_WAVE_MS);
+    return () => window.clearInterval(timer);
+  }, [waving, scene]);
+
   // A pre-existing crowd on first mount must not trigger a welcome burst.
   useEffect(() => {
     const count = snapshot.citizens.length;
     if (count > previousJoinCount.current && scene === 'lobby') {
-      setIsAcknowledging(true);
-      if (reactionTimerRef.current !== null) window.clearTimeout(reactionTimerRef.current);
-      reactionTimerRef.current = window.setTimeout(() => setIsAcknowledging(false), 880);
+      if (waving) queuedWave.current = true;
+      else setWaving(true);
     }
     previousJoinCount.current = count;
-  }, [snapshot.citizens.length, scene]);
+  }, [snapshot.citizens.length, scene, waving]);
 
   useEffect(() => {
     const acknowledgePlay = () => {
-      if (scene !== 'lobby') return;
+      if (scene !== 'lobby' || waving) return;
       setIsAcknowledging(true);
       if (reactionTimerRef.current !== null) window.clearTimeout(reactionTimerRef.current);
       reactionTimerRef.current = window.setTimeout(() => setIsAcknowledging(false), 880);
     };
     window.addEventListener('ta7ady:lobby-play-selected', acknowledgePlay);
     return () => window.removeEventListener('ta7ady:lobby-play-selected', acknowledgePlay);
-  }, [scene]);
+  }, [scene, waving]);
 
   useEffect(() => () => {
     if (reactionTimerRef.current !== null) window.clearTimeout(reactionTimerRef.current);
@@ -113,6 +130,7 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
     return null;
   }
 
+  const greeting = waving || isAcknowledging;
   return (
     <>
       {isLobbyHostActive ? (
@@ -120,9 +138,9 @@ export function HostMascotLayer({ scene }: { scene: 'lobby' | 'minigame' }) {
           <span className="concert-host-stage-beam concert-host-stage-beam-left" />
           <span className="concert-host-stage-beam concert-host-stage-beam-right" />
           <span className="concert-host-floor-pool concert-host-floor-pool-front" />
-          <div className={`concert-host-mascot concert-host-mascot-front ${isAcknowledging ? 'premium-host-reacting' : ''}`}>
+          <div data-joining={waving} className={`concert-host-mascot concert-host-mascot-front ${greeting ? 'premium-host-reacting' : ''}`}>
             <span className="concert-host-mascot-shadow" />
-            {isAcknowledging && <Reaction pose="wave" />}
+            {greeting && <Reaction pose="wave" />}
             <img className="concert-host-mascot-pose concert-host-mascot-open" src={hostWelcomeOpenAsset} alt="" draggable={false} />
             <img className="concert-host-mascot-pose concert-host-mascot-blink" src={hostWelcomeBlinkAsset} alt="" draggable={false} />
           </div>

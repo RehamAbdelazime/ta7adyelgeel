@@ -437,6 +437,9 @@ html body #root .gameplay-overlay-lobby-scene .gameplay-citizen-nameplate span {
   [data-pose="shock"] { --strip: 33.333333%; }
   [data-pose="cheer"] { --strip: 66.666667%; }
   [data-pose="cup"] { --strip: 100%; }
+  .concert-host-mascot-front[data-joining="true"] .sobhi-sprite {
+    animation: sobhiJoinWave 3000ms steps(1,end) infinite;
+  }
   [data-pose="cheer"] .sobhi-sprite { animation-name: sobhiJump; }
   .concert-host-result-mascot .sobhi-reaction { animation: sobhiEnter .26s .82s both; }
   .concert-host-result-mascot .sobhi-sprite, .concert-host-result-mascot .sobhi-line { animation-delay: 1s; }
@@ -470,4 +473,12 @@ html body #root .gameplay-overlay-lobby-scene .gameplay-citizen-nameplate span {
 @keyframes sobhiDown { from { opacity: 0; translate: 0 -60%; } }
 @media (prefers-reduced-motion: reduce) {
   .sobhi-moment { animation-timing-function: steps(1, end); }
+}
+
+/* Lift the hand, wave twice and return to the resting pose. */
+@keyframes sobhiJoinWave {
+  0%, 96%, 100% { background-position-x: 0%; }
+  8%, 86% { background-position-x: 33.333333%; }
+  19%, 46%, 74% { background-position-x: 66.666667%; }
+  32%, 60% { background-position-x: 100%; }
 }
